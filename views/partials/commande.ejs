@@ -1,0 +1,20 @@
+<%# Fiche d'une commande : `c` vient de referenceCommandes(), `note` est un conseil facultatif écrit à la main. %>
+<article class="commande" id="<%= c.nom.slice(1).replace(/ /g, '-') %>">
+    <header>
+        <h3><%= c.nom %></h3>
+        <span class="etiquette"><%= c.acces %></span>
+    </header>
+    <p><%= c.description %></p>
+    <% if (c.options.length) { %>
+        <dl>
+            <% c.options.forEach(option => { %>
+                <dt><%= option.nom %><% if (!option.requis) { %> <small>facultatif</small><% } %></dt>
+                <dd>
+                    <%= option.description %>
+                    <% if (option.choix.length) { %><span class="choix"><%= option.choix.join(' · ') %></span><% } %>
+                </dd>
+            <% }) %>
+        </dl>
+    <% } %>
+    <% if (typeof note === 'string' && note) { %><p class="note"><%= note %></p><% } %>
+</article>

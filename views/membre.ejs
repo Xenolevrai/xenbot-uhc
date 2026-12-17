@@ -1,0 +1,68 @@
+<%- include('partials/head', { titre: `${nom} · ${guild.name}` }) %>
+<% const jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); %>
+<% const quand = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); %>
+
+<div class="tableau" data-serveur="<%= guild.id %>">
+<%- include('partials/lateral', { actif: '' }) %>
+<main class="contenu">
+    <%- include('partials/flash') %>
+    <div class="prose large">
+        <h1><%= nom %></h1>
+        <p class="chapeau">
+            <span class="mono"><%= id %></span>
+            · <%= membre ? `sur le serveur depuis le ${jour(membre.joinedAt)}` : "n'est plus sur le serveur" %>
+            <% if (compte) { %>· compte créé le <%= jour(compte.createdAt) %><% } %>
+        </p>
+
+        <h2>Progression</h2>
+        <% if (stats) { %>
+            <div class="lignes">
+                <div><span class="cle">Niveau</span><span class="valeur"><%= stats.niveau %> (<%= stats.XP %> XP)</span></div>
+                <div><span class="cle">Parties jouées</span><span class="valeur"><%= stats.Parties %></span></div>
+                <div><span class="cle">Messages</span><span class="valeur"><%= stats.Messages %></span></div>
+                <div><span class="cle">Vocal</span><span class="valeur"><%= Math.floor(stats.Vocal / 60) %> h <%= String(stats.Vocal % 60).padStart(2, '0') %></span></div>
+            </div>
+        <% } else { %><p class="vide">Aucune progression sur ce serveur.</p><% } %>
+
+        <h2>Casier</h2>
+        <p class="gris"><% const r = Object.entries(resume); %><%= r.length ? r.map(([t, n]) => `${n} ${sanctions.NOMS[t].toLowerCase()}`).join(' · ') : 'Aucune sanction en cours de validité.' %></p>
+        <% if (casier.length) { %>
+            <table>
+                <thead><tr><th>N°</th><th>Sanction</th><th>Raison</th><th>Par</th></tr></thead>
+                <tbody>
+                    <% casier.forEach(s => { %>
+                        <tr>
+                            <td class="mono">#<%= s.Numero %></td>
+                            <td><strong><%= sanctions.nomComplet(s) %></strong><div class="petit gris"><%= jour(s.createdAt) %><%= s.Active ? (s.Fin ? ` · jusqu'au ${jour(s.Fin)}` : ' · en cours') : '' %><%= s.LeveeLe ? ` · levée${s.LeveeRaison ? ` (${s.LeveeRaison})` : ''}` : '' %></div></td>
+                            <td><%= s.Raison || '—' %><% if (s.Preuve) { %> · <a class="lien" href="<%= s.Preuve %>" target="_blank" rel="noopener noreferrer">preuve</a><% } %></td>
+                            <td class="petit"><%= s.Auto ? 'automatique' : (s.AuteurNom || '—') %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <p class="petit"><a class="lien" href="/dashboard/<%= guild.id %>/sanctions?membre=<%= id %>">Lever une sanction</a></p>
+        <% } %>
+
+        <h2>Journaux</h2>
+        <% if (!lignes.length) { %>
+            <p class="vide">Aucune ligne de journal pour ce membre.</p>
+        <% } else { %>
+            <table>
+                <thead><tr><th>Quand</th><th>Type</th><th>Événement</th></tr></thead>
+                <tbody>
+                    <% lignes.forEach(j => { %>
+                        <tr>
+                            <td class="petit"><%= quand(j.createdAt) %></td>
+                            <td class="petit"><%= TYPES[j.Type] || j.Type %></td>
+                            <td><strong><%= j.Titre %></strong><div class="petit texte-journal"><%= j.texte %></div><% if (j.Contenu) { %><blockquote class="petit"><%= j.Contenu %></blockquote><% } %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <p class="petit"><a class="lien" href="/dashboard/<%= guild.id %>/journaux?membre=<%= id %>">Tous ses journaux, avec filtres</a></p>
+        <% } %>
+    </div>
+</main>
+</div>
+</body>
+</html>

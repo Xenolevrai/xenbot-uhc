@@ -1,0 +1,21 @@
+# XenAutoWL - Liaison entre votre serveur Minecraft (Spigot/Paper 1.8+) et XenBot
+# Toujours en https : la clé API part dans chaque requête.
+api_url: "https://bot.monserveur.fr"
+# Clé générée dans le tableau de bord XenBot (section Parties). Ne la partage jamais ; si elle a fuité, régénère-la.
+api_key: ""
+poll_seconds: 5
+permission: "*"
+debug: false
+
+commands:
+  add: "whitelist add <player>"
+  remove: "whitelist remove <player>"
+
+messages:
+  no_key: "§6[XenAutoWL] §fAucune clé API configurée dans config.yml."
+  invalid_key: "§6[XenAutoWL] §cClé API invalide. §fVérifie ton tableau de bord XenBot."
+  not_found: "§6[XenAutoWL] §cAucune partie trouvée pour ce code."
+  started: "§6[XenAutoWL] §aWhitelist automatique activée §fpour la partie §e<code>§f."
+  stopped: "§6[XenAutoWL] §fWhitelist automatique arrêtée, joueurs de la partie retirés."
+  already_stopped: "§6[XenAutoWL] §fLa whitelist automatique est déjà arrêtée."
+  reloaded: "§6[XenAutoWL] §aConfiguration rechargée."

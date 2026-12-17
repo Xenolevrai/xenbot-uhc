@@ -1,0 +1,53 @@
+<%- include('partials/head', { titre: 'Conditions d\'utilisation' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Conditions d'utilisation</h1>
+        <p class="gris">Dernière mise à jour : 13 novembre 2026</p>
+
+        <h2>Objet</h2>
+        <p>Ces conditions encadrent l'utilisation de XenBot : le bot Discord, ce site et le plugin Minecraft qui s'y relie. En ajoutant le bot à ton serveur, en te connectant au site ou en utilisant une commande, tu les acceptes. Si elles ne te conviennent pas, retire le bot de ton serveur et n'utilise pas le service.</p>
+
+        <h2>Le service</h2>
+        <p>XenBot aide les serveurs Discord à organiser des parties UHC, à tenir une blacklist qu'ils peuvent partager, à gérer des tickets, une vérification à l'entrée et de la modération. Il est fourni gratuitement, en l'état, sans garantie de disponibilité ni de résultat. Il peut évoluer, être interrompu pour maintenance ou arrêté.</p>
+
+        <h2>Ton compte</h2>
+        <p>Le service s'utilise avec un compte Discord. Tu dois respecter les conditions de Discord et avoir l'âge qu'elles exigent. Tu es responsable de ce qui est fait avec ton compte.</p>
+
+        <h2>Si tu administres un serveur</h2>
+        <ul>
+            <li>Tu choisis les permissions données au bot et à qui tu ouvres ses commandes.</li>
+            <li>Tu es responsable de ce que toi et ton équipe enregistrez avec le bot, en particulier dans ta blacklist.</li>
+            <li>Tu n'inscris dans la blacklist que des joueurs pour des faits liés à tes parties et que tu peux justifier, avec une raison exacte et mesurée. Pas d'insulte, pas de donnée sans rapport (adresse, origine, santé, opinions, vie privée).</li>
+            <li>Tu retires une entrée devenue injustifiée, et tu traites les contestations des joueurs concernés.</li>
+            <li>Tu informes tes membres que le serveur utilise XenBot et tu les renvoies vers la page <a href="/privacy">Confidentialité</a>. Un texte prêt à copier se trouve dans le tableau de bord, section Modération ; il est indispensable si tu actives les journaux, qui gardent le texte des messages supprimés.</li>
+            <li>Pour les données de ton serveur (réglages, blacklist, sanctions, journaux, progression, tickets, parties), tu es responsable du traitement et XenBot agit pour ton compte : l'<a href="/sous-traitance">accord de traitement des données</a> fait partie de ces conditions.</li>
+            <li>Tu n'actives que ce dont ton serveur a besoin, tu réserves l'accès aux journaux et aux sanctions à ton équipe (section « Accès du staff au site ») et tu n'exportes un fichier que pour une raison précise.</li>
+            <li>Une sanction, une note ou une raison reste factuelle : jamais de donnée sensible (santé, origine, opinions, orientation, vie privée).</li>
+        </ul>
+
+        <h2>Usages interdits</h2>
+        <ul>
+            <li>Se servir du bot pour harceler, diffamer ou exclure quelqu'un pour un motif discriminatoire.</li>
+            <li>Spam, raids, contournement de sanctions, ou toute activité contraire à la loi ou aux règles de Discord.</li>
+            <li>Tenter d'accéder aux données d'un autre serveur, de perturber le service ou d'en détourner l'interface.</li>
+            <li>Relier un compte Minecraft qui n'est pas le tien.</li>
+        </ul>
+        <p>En cas de manquement, nous pouvons retirer une entrée de blacklist, suspendre l'accès d'un serveur ou d'un utilisateur au service, sans préavis si la situation l'exige.</p>
+
+        <h2>Responsabilité</h2>
+        <p>Les sanctions et les refus d'inscription sont décidés par les administrateurs des serveurs, pas par nous. Nous ne sommes pas responsables de leurs décisions, d'un mauvais réglage du bot, ni des interruptions de Discord, de Mojang ou de notre hébergeur. Rien dans ces conditions ne limite les droits que la loi t'accorde et qui ne peuvent pas être écartés.</p>
+
+        <h2>Données personnelles</h2>
+        <p>Les traitements de données sont décrits sur la page <a href="/privacy">Confidentialité et cookies</a>.</p>
+
+        <h2>Modification et droit applicable</h2>
+        <p>Ces conditions peuvent changer ; la date en haut de page indique la version en vigueur, et un changement important est annoncé sur le serveur Discord. Elles sont soumises au droit français.</p>
+
+        <h2>Contact</h2>
+        <p>Pour toute question ou réclamation : la page <a href="/contact">Contact</a> ou le <a href="<%= lienSupport %>" target="_blank" rel="noopener">serveur Discord</a>.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

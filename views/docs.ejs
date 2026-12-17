@@ -1,0 +1,201 @@
+<%- include('partials/head', { titre: 'Documentation' }) %>
+<%- include('partials/nav') %>
+<%
+    // Conseils écrits à la main, ajoutés sous la fiche générée de la commande.
+    const NOTES = {
+        '/setup-reglement': 'À lancer dans ton salon de règlement. Écris \\n dans le texte pour aller à la ligne.',
+        '/setup-captcha': 'À lancer dans le salon où les nouveaux arrivent. Donne au rôle vérifié l\'accès au reste du serveur, et retire cet accès à @everyone.',
+        '/setup-vocal': 'Le bot doit pouvoir gérer les salons et déplacer les membres dans la catégorie choisie.',
+        '/setup-suggestions': 'Chaque message posté dans ce salon est remplacé par une suggestion avec deux réactions de vote et un fil de discussion.',
+        '/setup-bugs': 'Même principe que les suggestions, sans fil de discussion.',
+        '/creer-une-partie': 'Tu peux choisir le mode d\'admission (tirage au sort, file d\'attente ou sélection manuelle) ou charger un profil pré-enregistré sur le site. Chaque partie crée un salon privé #moderation avec un code XenAutoWL.',
+        '/tirage-uhc': 'À lancer dans un salon de la catégorie de la partie : les trois salons y sont créés. Les joueurs passés dans « amis » doivent être inscrits.',
+        '/lancer-uhc': 'Seuls les joueurs qui ont cliqué « Présent » (ou tous les retenus si la validation est désactivée) sont mentionnés.',
+        '/fin-uhc': 'Supprime la catégorie entière et les rôles temporaires éventuels. Chaque joueur présent gagne l\'XP configurée.',
+        '/partie add': 'Ajoute un joueur manuellement (même après le tirage) et met à jour la whitelist.',
+        '/partie kick': 'Retire un joueur de la partie et de ses salons privés.',
+        '/partie replace': 'Remplace un joueur absent par le suivant de la liste d\'attente.',
+        '/partie switch': 'Échange un joueur retenu avec un autre joueur.',
+        '/partie pick': 'Pioche des joueurs supplémentaires parmi les inscrits ou la liste d\'attente.',
+        '/partie annuler': 'Crée un salon temporaire pour prévenir les inscrits avant de supprimer la catégorie.',
+        '/partie-simple': 'Pour une partie ouverte sans inscription : l\'annonce est publiée dans le salon où tu tapes la commande.',
+        '/pseudo': 'Enregistre jusqu\'à 10 comptes Minecraft et ton pseudo Twitch. À l\'inscription, si tu as plusieurs pseudos, un menu te laisse choisir lequel utiliser.',
+        '/check': 'Affiche les comptes Minecraft et Twitch enregistrés par un membre, ainsi que son statut d\'accès aux parties.',
+        '/checkpseudo': 'Retrouve les comptes Discord qui ont utilisé ou enregistré un pseudo Minecraft.',
+        '/alt': 'Recherche croisée des comptes Discord, pseudos Minecraft et entrées de blacklist associés.',
+        '/gameban': 'Interdit à un membre de s\'inscrire aux parties pendant une durée (cumulable) sans le bannir du serveur Discord.',
+        '/twitch tirage': 'Lance un tirage dans le chat Twitch relié (ou !tirage <minutes> <places> [sub] directement dans le chat) et ajoute les gagnants à la partie. Le streamer peut aussi taper !bl <pseudo> [raison] dans son chat pour ajouter un joueur à la blacklist du serveur.',
+        '/bl addjoueur': 'Le pseudo est vérifié auprès de Mojang pour retrouver son UUID. Ajouter le compte Discord permet de reconnaître le joueur même s\'il change de compte Minecraft.',
+        '/bl removejoueur': 'Ne retire que l\'entrée de ton serveur. Si un partenaire a aussi listé ce joueur, il reste refusé chez toi tant que la liaison existe.',
+        '/bl addserver': 'L\'identifiant d\'un serveur se copie avec un clic droit sur son icône, mode développeur activé dans Discord.',
+        '/search-bl': 'Cherche dans ta liste et dans celles de tes partenaires. La réponse n\'est visible que par toi.',
+        '/suggest-bl': 'La proposition arrive dans le tableau de bord, onglet Propositions. Rien n\'est ajouté tant qu\'un administrateur ne l\'a pas acceptée.',
+        '/lier': 'Le code s\'obtient en jeu avec /link. Il sert une seule fois et expire au bout de dix minutes.',
+        '/ticket send': 'Le titre et le message du menu se règlent plus finement depuis le tableau de bord.',
+        '/ban': 'Sans durée, le bannissement est définitif. Avec une durée (3j, 2sem…), le membre est débanni tout seul à l\'échéance. Un compte qui a déjà quitté le serveur se bannit en écrivant <@son ID> dans le champ membre (Discord refuse l\'ID seul).',
+        '/mute': 'Durées : 10m, 2h, 3j, 2sem. Discord limite un mute à 28 jours.',
+        '/warn': 'Les avertissements comptent pour les sanctions automatiques réglées dans le tableau de bord. Un avertissement levé ne compte plus.',
+        '/casier': 'Réponse visible de toi seul : résumé, sanctions en cours, 12 dernières entrées. Le reste est dans le tableau de bord, page Sanctions.',
+        '/sanction retirer': 'Met fin au mute ou au bannissement s\'il est en cours. La sanction reste dans le casier, marquée comme levée.',
+        '/note': 'Une note ne sanctionne pas et n\'est pas envoyée au membre : elle sert de mémoire au staff.',
+        '/clear': 'Discord refuse de supprimer en masse les messages de plus de quatorze jours.'
+    };
+    const cartes = (...racines) => fiches(...racines);
+%>
+
+<%- include('partials/entete-page', { surtitre: 'Guide', titre: 'Documentation', chapeauHtml: "Comment installer XenBot, le régler et s'en servir au quotidien. Chaque commande est décrite avec ses options, telles qu'elles sont installées en ce moment." }) %>
+<main class="page">
+    <nav class="sommaire" aria-label="Sommaire">
+        <span class="surtitre">Sur cette page</span>
+        <a href="#demarrer">Démarrer en cinq minutes</a>
+        <a href="#reglages">Régler le serveur</a>
+        <a href="#parties">Organiser une partie</a>
+        <a href="#blacklist">Blacklist</a>
+        <a href="#partenaires">Serveurs partenaires</a>
+        <a href="#minecraft">Lien avec Minecraft</a>
+        <a href="#tickets">Tickets</a>
+        <a href="#personnaliser">Personnaliser le bot</a>
+        <a href="#moderation">Modération et profils</a>
+        <a href="#questions">Questions fréquentes</a>
+        <a href="#depannage">Dépannage</a>
+    </nav>
+
+    <div class="prose">
+        <h2 id="demarrer">Démarrer en cinq minutes</h2>
+        <ol class="etapes">
+            <li><strong>Ajoute le bot à ton serveur.</strong> Il faut être administrateur du serveur. Le bot demande seulement les permissions dont il se sert (salons, rôles, messages, modération) ; l'Aperçu du tableau de bord signale celles qui lui manquent et donne le lien pour les accorder.</li>
+            <li><strong>Place son rôle au-dessus des rôles qu'il doit donner.</strong> Dans Paramètres du serveur, Rôles : le rôle XenBot doit être plus haut que le rôle « vérifié », le rôle « membre » et les rôles de tes joueurs.</li>
+            <li><strong>Ouvre le tableau de bord.</strong> Connecte-toi avec Discord, choisis ton serveur, et règle dans « Général » les salons de logs. Tout ce qui suit peut aussi se faire par commande.</li>
+            <li><strong>Désigne tes hosts.</strong> <span class="mono">/setup-host role add</span> autorise un rôle à créer des parties. Les administrateurs le peuvent toujours.</li>
+            <li><strong>Crée une première partie.</strong> <span class="mono">/creer-une-partie</span>, ou l'onglet « Parties » du tableau de bord.</li>
+        </ol>
+        <p class="note">Le tableau de bord et les commandes font la même chose. Les commandes de réglage s'utilisent dans le salon concerné : <span class="mono">/setup-reglement</span> dans ton salon de règlement, par exemple.</p>
+
+        <h2 id="reglages">Régler le serveur</h2>
+        <p>Ces commandes posent les bases : où le bot écrit ses journaux, comment il accueille les nouveaux et ce qu'il vérifie avant de leur ouvrir le serveur. Elles sont réservées aux administrateurs.</p>
+        <h3 class="sous-titre">Journaux</h3>
+        <p>Quatre journaux séparés, chacun dans le salon de ton choix. Un journal sans salon est simplement désactivé.</p>
+        <% cartes('setup-log', 'setup-logparti', 'setup-logbl', 'setup-logticket').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+        <h3 class="sous-titre">Arrivée et vérification</h3>
+        <p>Le parcours habituel d'un nouveau membre : il arrive, recopie le code du captcha, accepte le règlement, et obtient l'accès au serveur.</p>
+        <% cartes('setup-bienvenue', 'setup-aurevoir', 'setup-captcha', 'setup-reglement').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+        <h3 class="sous-titre">Vie du serveur</h3>
+        <% cartes('setup-vocal', 'setup-suggestions', 'setup-bugs', 'config-profil').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="parties">Organiser une partie</h2>
+        <p>Une partie passe par quatre moments. Trois modes d'admission sont disponibles : <strong>tirage au sort</strong> (avec multiplicateurs par rôle et bonus anti-malchance), <strong>file d'attente</strong> (premier arrivé, avec priorités par rôle) et <strong>sélection manuelle</strong> (tu choisis les joueurs depuis <span class="mono">#moderation</span>).</p>
+        <ol class="etapes">
+            <li><strong>L'annonce.</strong> <span class="mono">/creer-une-partie</span> crée une catégorie, le salon d'annonce et un salon privé <span class="mono">#moderation</span> (IP, slots, date, transfert d'host, tirage Twitch, mode modérateur, annulation).</li>
+            <li><strong>L'admission.</strong> Automatique à l'heure prévue ou manuelle (<span class="mono">/tirage-uhc</span>, menu de sélection dans <span class="mono">#moderation</span>). Jusqu'à trois salons apparaissent : <span class="mono">infos-partie</span>, <span class="mono">partie</span> (whitelist &amp; statut en ligne) et <span class="mono">validation</span>.</li>
+            <li><strong>La présence et les ajustements.</strong> Chaque joueur retenu clique « Présent » ou « Absent » (les non-confirmés peuvent être remplacés automatiquement avant la partie). Tu peux ajuster à tout moment avec <span class="mono">/partie add|kick|replace|switch|pick|annuler</span>.</li>
+            <li><strong>Le lancement et la fin.</strong> <span class="mono">/lancer-uhc</span> (ou le bouton du panel) donne l'IP aux joueurs présents. <span class="mono">/fin-uhc</span> nettoie tout.</li>
+        </ol>
+        <p class="note">Depuis le tableau de bord, tu peux enregistrer des <strong>modes de jeu</strong>, des <strong>profils réutilisables</strong>, les priorités de rôles et programmer des parties à l'avance ou chaque semaine.</p>
+        <p class="note"><strong>Whitelist universelle (XenAutoWL) :</strong> génère une clé API dans l'onglet Parties du tableau de bord, télécharge <a href="/assets/downloads/xenautowl.jar">xenautowl.jar</a> dans <span class="mono">plugins/</span> et tape <span class="mono">/wl setup &lt;code&gt;</span> en jeu pour synchroniser la whitelist et détecter les joueurs connectés en direct.</p>
+        <h3 class="sous-titre">Qui peut créer des parties</h3>
+        <p>Par défaut, seuls les administrateurs. <span class="mono">/setup-host</span> ouvre la création à un rôle ou à un joueur, et fixe quels rôles il a le droit de mentionner : un host autorisé à mentionner « Joueurs » ne pourra pas mentionner @everyone.</p>
+        <% cartes('setup-host').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+        <h3 class="sous-titre">Les commandes d'une partie</h3>
+        <% cartes('creer-une-partie', 'tirage-uhc', 'lancer-uhc', 'fin-uhc', 'partie', 'partie-simple', 'add-role', 'twitch').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="blacklist">Blacklist</h2>
+        <p>Chaque serveur tient la liste des joueurs qu'il ne veut plus voir dans ses parties. Un joueur listé est refusé à l'inscription, avec la raison indiquée.</p>
+        <div class="lignes">
+            <div><span class="cle">Par pseudo</span><span class="valeur">Le pseudo Minecraft donné à l'inscription, sans tenir compte des majuscules.</span></div>
+            <div><span class="cle">Par UUID</span><span class="valeur">L'identifiant Mojang du compte. Un joueur qui change de pseudo reste reconnu.</span></div>
+            <div><span class="cle">Par compte Discord</span><span class="valeur">Si le compte est connu, le joueur est refusé même avec un autre compte Minecraft.</span></div>
+        </div>
+        <p>Quand un joueur blacklisté tente de s'inscrire avec un nouveau pseudo ou un nouveau compte Discord, le bot rattache ce nouveau compte à la sanction d'origine et l'indique dans le journal de la blacklist.</p>
+        <p class="note">N'inscris que des faits que tu peux justifier. Une personne listée peut demander à consulter, corriger ou faire retirer son entrée : vois la page <a href="/privacy">Confidentialité</a>.</p>
+        <% cartes('bl').filter(c => /joueur/.test(c.nom)).forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+        <% cartes('search-bl', 'suggest-bl').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="partenaires">Serveurs partenaires</h2>
+        <p>Deux serveurs peuvent mettre leurs listes en commun. L'un envoie une demande, l'autre l'accepte : chacun voit alors la liste de l'autre et l'applique à ses inscriptions.</p>
+        <div class="lignes">
+            <div><span class="cle">Ce qu'un partenaire peut faire</span><span class="valeur">Voir ta liste, la chercher, et copier une entrée dans la sienne.</span></div>
+            <div><span class="cle">Ce qu'il ne peut pas faire</span><span class="valeur">Modifier ou retirer tes entrées. Chaque serveur ne touche qu'à sa propre liste.</span></div>
+            <div><span class="cle">Défaire la liaison</span><span class="valeur">À tout moment, d'un côté comme de l'autre. Les listes redeviennent séparées aussitôt.</span></div>
+        </div>
+        <% cartes('bl').filter(c => /server/.test(c.nom)).forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="minecraft">Lien avec Minecraft</h2>
+        <p>Sur un serveur Minecraft relié à XenBot, un joueur peut prouver que son compte Discord et son compte Minecraft sont à lui. C'est le cas de <%= serveur %>, et de tout serveur qui branche son plugin sur l'API (voir plus bas).</p>
+        <ol class="etapes">
+            <li><strong>Le joueur tape <span class="mono">/link</span> en jeu.</strong> Il reçoit un code à six caractères, valable dix minutes.</li>
+            <li><strong>Il tape <span class="mono">/lier</span> sur Discord</strong> avec ce code. Les deux comptes sont reliés.</li>
+            <li><strong>C'est tout.</strong> <span class="mono">/delier</span> sur Discord ou <span class="mono">/unlink</span> en jeu retire le lien quand il veut.</li>
+        </ol>
+        <div class="lignes">
+            <div><span class="cle">Inscription</span><span class="valeur">Un joueur relié s'inscrit en un clic, sans taper son pseudo. Personne d'autre ne peut s'inscrire sous ce pseudo.</span></div>
+            <div><span class="cle">Blacklist en jeu</span><span class="valeur">La blacklist des serveurs Discord d'un host s'applique à ses parties en jeu. Un joueur qu'il a lui-même mis en whitelist passe quand même.</span></div>
+            <div><span class="cle">Whitelist</span><span class="valeur">Après le tirage, une commande en jeu ajoute à la whitelist les joueurs retenus.</span></div>
+            <div><span class="cle">Classement et stats</span><span class="valeur">Après chaque partie classée, le serveur envoie l'ELO, les victoires et les kills : ils se consultent sur Discord.</span></div>
+            <div><span class="cle">Rôle du grade</span><span class="valeur">Un joueur relié reçoit sur Discord le rôle qui correspond à son grade en jeu, et le perd si son grade change.</span></div>
+            <div><span class="cle">Annonces</span><span class="valeur">Le lancement et la fin de chaque partie du serveur sont publiés dans le salon choisi.</span></div>
+        </div>
+        <% cartes('lier', 'delier', 'pseudo', 'classement', 'stats').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+        <h3 class="sous-titre">Commandes en jeu</h3>
+        <div class="lignes">
+            <div><span class="cle mono">/link</span><span class="valeur">Donne le code à saisir sur Discord.</span></div>
+            <div><span class="cle mono">/unlink</span><span class="valeur">Retire le lien avec Discord.</span></div>
+            <div><span class="cle mono">/blacklist</span><span class="valeur">Ouvre ta blacklist : les joueurs que tu as bannis en jeu, ceux de ton Discord et ceux de tes partenaires, avec leur tête. Un clic sur un joueur ouvre sa fiche (raison, détails, qui l'a ajouté, quand) et permet de le retirer. Elle est à toi et s'applique à toutes tes parties, en cours ou non.</span></div>
+            <div><span class="cle mono">Propositions</span><span class="valeur">Dans le même panneau : les joueurs que tes membres proposent avec <span class="mono">/suggest-bl</span>, regroupés par joueur et triés par nombre de personnes. Tu vois qui propose et pourquoi, puis tu acceptes ou refuses. Comme sur Discord, seul un administrateur du serveur modifie sa blacklist ; celle d'un partenaire ne se touche pas.</span></div>
+            <div><span class="cle mono">/blacklist add · remove</span><span class="valeur">Ajoute ou retire un joueur sans ouvrir le panneau.</span></div>
+            <div><span class="cle mono">/host whitelist discord</span><span class="valeur">Ajoute à la whitelist les joueurs tirés au sort de la dernière partie Discord du host.</span></div>
+        </div>
+        <h3 class="sous-titre">Brancher ton propre serveur Minecraft</h3>
+        <p>Ton serveur Minecraft peut envoyer à ton Discord la même chose que <%= serveur %> : panneau des parties en direct, résultats, journal du staff, classements pour <span class="mono">/classement</span> et <span class="mono">/stats</span>, rôle Discord selon le grade, liaison des comptes. Tout ce qu'il envoie n'est publié que sur ton Discord.</p>
+        <ol class="etapes">
+            <li><strong>Génère une clé API</strong> dans l'onglet Parties du tableau de bord. Elle n'est affichée qu'une fois.</li>
+            <li><strong>Ton plugin appelle <span class="mono"><%= siteUrl %>/api/v1/mc/…</span></strong> avec l'en-tête <span class="mono">Authorization: Bearer &lt;clé&gt;</span>. La section Minecraft du tableau de bord liste chaque route et ce qu'elle attend.</li>
+            <li><strong>Choisis les salons et les rôles</strong> dans la section Minecraft : un grade y apparaît dès que ton serveur l'envoie. Les modes et les grades portent les noms de ton serveur.</li>
+        </ol>
+        <p class="note">Un compte relié par ton serveur ne vaut que sur ton Discord : un autre serveur ne voit ni ce lien, ni tes classements.</p>
+        <p class="note">Un host voit en jeu les listes des serveurs Discord où son compte relié est administrateur ou host désigné.</p>
+
+        <h2 id="tickets">Tickets</h2>
+        <p>Un menu déroulant dans le salon de ton choix. Chaque option ouvre un salon privé dans la catégorie que tu lui as associée. À la fermeture, une retranscription est envoyée au joueur et au journal des tickets.</p>
+        <% cartes('ticket').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="personnaliser">Personnaliser le bot</h2>
+        <p>Tout se règle sur le site, sans commande ni aide extérieure.</p>
+        <div class="lignes">
+            <div><span class="cle">Profil du bot</span><span class="valeur">Pseudo, avatar, bannière et bio du bot propres à ton serveur. Les autres serveurs ne voient pas ces changements.</span></div>
+            <div><span class="cle">Messages publiés</span><span class="valeur">Jusqu'à 50 messages écrits de A à Z : texte, couleur, cadre ou non, images, boutons de lien et boutons qui donnent ou retirent un rôle. Le bot les publie dans le salon choisi, puis les modifie sur place à chaque enregistrement.</span></div>
+            <div><span class="cle">Messages du bot</span><span class="valeur">Bienvenue, départ, captcha, règlement, tickets, annonces de partie : chaque texte se réécrit dans la section Messages, avec un aperçu fidèle à Discord.</span></div>
+            <div><span class="cle">Commandes personnalisées</span><span class="valeur">Jusqu'à 100 commandes comme <span class="mono">!ip</span> ou <span class="mono">!boutique</span> : préfixe, alias, réponse en texte ou en cadre, réservée au staff ou non, délai contre le spam, message d'appel effacé ou non.</span></div>
+            <div><span class="cle">Tickets</span><span class="valeur">Jusqu'à 25 systèmes de tickets, chacun avec son panneau et 25 options, ses questions et son rôle staff.</span></div>
+        </div>
+
+        <h2 id="moderation">Modération et casier</h2>
+        <p>Chaque sanction reçoit un numéro et rejoint le casier du membre : avertissement, mute, expulsion, bannissement (temporaire ou définitif), ou simple note du staff. Le membre est prévenu en message privé, le staff dans le journal des sanctions. Un mute ou un bannissement temporaire prend fin tout seul.</p>
+        <p>Dans le tableau de bord, section <strong>Modération</strong> : salon du journal, annonce publique (texte et pastilles à ton goût, avertissements compris si tu veux ; une sanction levée y apparaît barrée avec « (Annulée) »), texte du message privé, raison obligatoire ou non, XP retirée par sanction, et <strong>sanctions automatiques</strong> (par exemple un mute d'une heure au 3e avertissement). La page <strong>Sanctions</strong> liste tout l'historique avec recherche et levée. Les <strong>journaux</strong> suivent les messages supprimés ou modifiés, les arrivées et départs, les rôles, les vocaux, les salons, et les sanctions prises hors du bot.</p>
+        <% cartes('warn', 'mute', 'unmute', 'kick', 'ban', 'unban', 'gameban', 'note', 'casier', 'sanction', 'clear', 'check', 'checkpseudo', 'alt').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="niveaux">Niveaux et récompenses</h2>
+        <p>La progression est propre à chaque serveur : XP des messages (avec un délai entre deux gains), du temps en vocal et des parties jouées. Section <strong>Niveaux</strong> du tableau de bord : gains d'XP, annonce d'un nouveau niveau, salons sans XP, bonus pour certains rôles, et <strong>récompenses</strong> : un rôle donné dès qu'un membre atteint un niveau, un nombre de parties, de messages ou d'heures de vocal. Un rôle de récompense peut ouvrir des salons, jamais donner de droit de modération.</p>
+        <% cartes('niveau', 'top', 'profil', 'gererprofil').forEach(c => { %><%- include('partials/commande', { c, note: NOTES[c.nom] }) %><% }) %>
+
+        <h2 id="questions">Questions fréquentes</h2>
+        <details class="question"><summary>Le bot est-il gratuit ?</summary><p>Oui, entièrement. Il n'y a pas de version payante.</p></details>
+        <details class="question"><summary>Pourquoi le bot demande-t-il la permission Administrateur ?</summary><p>Pour créer les catégories et salons des parties, régler qui les voit, donner des rôles et bannir. Il ne lit pas les messages au-delà de ce que décrit la page Confidentialité.</p></details>
+        <details class="question"><summary>Un joueur conteste sa présence sur la blacklist. Que faire ?</summary><p>C'est le serveur qui a posé l'entrée qui décide : retire-la avec <span class="mono">/bl removejoueur</span> si elle n'est pas justifiée. Le joueur peut aussi nous écrire pour exercer ses droits sur ses données.</p></details>
+        <details class="question"><summary>Mes partenaires peuvent-ils effacer ma blacklist ?</summary><p>Non. Un partenaire voit ta liste et l'applique, mais seul ton serveur peut la modifier.</p></details>
+        <details class="question"><summary>Un joueur peut-il s'inscrire sans relier son compte Minecraft ?</summary><p>Oui : il tape son pseudo à l'inscription. S'il tape un pseudo déjà relié à un autre compte Discord, il est refusé.</p></details>
+        <details class="question"><summary>Que deviennent mes données si je retire le bot ?</summary><p>Les réglages et la blacklist du serveur sont conservés trente jours au cas où tu le réinstalles, puis effacés automatiquement.</p></details>
+        <details class="question"><summary>Comment voir ou supprimer ce que le bot sait de moi ?</summary><p>Sur la page <a href="/mes-donnees">Mes données</a>, après connexion avec Discord.</p></details>
+
+        <h2 id="depannage">Dépannage</h2>
+        <div class="lignes">
+            <div><span class="cle">Une commande ne répond pas</span><span class="valeur">Vérifie que le bot est en ligne et qu'il voit le salon. Si le message « Une erreur est survenue » s'affiche, réessaie puis signale-le-nous.</span></div>
+            <div><span class="cle">Le rôle n'est pas donné</span><span class="valeur">Le rôle XenBot doit être placé au-dessus du rôle à donner dans la liste des rôles du serveur.</span></div>
+            <div><span class="cle">Les commandes n'apparaissent pas</span><span class="valeur">Après l'ajout du bot, Discord peut mettre quelques minutes à les afficher. Recharge Discord avec Ctrl+R.</span></div>
+            <div><span class="cle">Le serveur n'apparaît pas dans le tableau de bord</span><span class="valeur">Il faut y être administrateur. Si tu viens de le devenir, déconnecte-toi du site puis reconnecte-toi.</span></div>
+            <div><span class="cle">« Ce pseudo est relié à un autre compte »</span><span class="valeur">Quelqu'un a relié ce pseudo Minecraft à son Discord. Si c'est le tien, fais <span class="mono">/link</span> en jeu puis <span class="mono">/lier</span>.</span></div>
+        </div>
+        <p>Toujours bloqué ? Écris-nous depuis la page <a href="/contact">Contact</a> ou passe sur le <a href="<%= lienSupport %>" target="_blank" rel="noopener">serveur Discord</a>.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

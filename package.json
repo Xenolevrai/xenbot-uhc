@@ -1,0 +1,56 @@
+{
+  "name": "xenbot-uhc",
+  "version": "1.0.0",
+  "description": "Bot Discord pour serveurs Minecraft UHC : parties, blacklist partagée, tickets, modération, site et tableau de bord.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node scripts/dev.js",
+    "test": "node scripts/test-blacklist.js && node scripts/test-links.js && node scripts/test-inscription.js && node scripts/test-donnees.js && node scripts/test-fiches.js && node scripts/test-bugs.js && node scripts/test-stats.js && node scripts/test-2fa-discord.js && node scripts/test-moderation.js && node scripts/test-nouveautes.js && node scripts/test-parties.js && node scripts/test-twitch.js && node scripts/test-tickets-autowl.js && node scripts/test-instance.js && node scripts/test-commandes.js && node scripts/test-minecraft.js && node scripts/test-image.js"
+  },
+  "engines": {
+    "node": "20.x"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Xenolevrai/xenbot-uhc.git"
+  },
+  "keywords": [
+    "discord",
+    "bot",
+    "minecraft",
+    "uhc",
+    "discord.js"
+  ],
+  "author": "Xenolevrai",
+  "license": "GPL-3.0-only",
+  "type": "commonjs",
+  "dependencies": {
+    "captcha-canvas": "^3.4.0",
+    "chart.js": "^4.6.1",
+    "discord-html-transcripts": "3.3.0",
+    "discord.js": "^14.25.1",
+    "dotenv": "^17.3.1",
+    "ejs": "^5.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "geoip-lite": "^2.0.3",
+    "mongoose": "^9.3.0",
+    "mysql2": "^3.24.6",
+    "node-cron": "^4.2.1",
+    "passport": "^0.7.0",
+    "passport-discord": "^0.1.4",
+    "ws": "^8.22.0"
+  },
+  "overrides": {
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.3.0"
+  },
+  "allowScripts": {
+    "mongodb-memory-server@11.3.0": true,
+    "skia-canvas@3.0.8": true
+  }
+}

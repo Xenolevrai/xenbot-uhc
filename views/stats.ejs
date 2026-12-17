@@ -1,0 +1,315 @@
+<%
+const nb = (n, d = 0) => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
+const eur = (n) => (n == null ? '–' : Number(n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
+const pc = (n) => (n == null ? '–' : nb(n, 1) + ' %');
+const duree = (s) => { if (s == null) return '–'; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min ${String(s % 60).padStart(2, '0')}`; };
+const delai = (ms) => (ms == null ? '–' : ms < 3600000 ? Math.round(ms / 60000) + ' min' : ms < 172800000 ? nb(ms / 3600000, 1) + ' h' : nb(ms / 86400000, 1) + ' j');
+const evol = (v, inverse) => v == null ? '' : `<span class="evol ${(v >= 0) !== Boolean(inverse) ? 'hausse' : 'baisse'}">${v >= 0 ? '+' : ''}${nb(v, 1)} %</span>`;
+const qs = (extra) => new URLSearchParams(Object.assign({}, q, extra)).toString();
+const TEMPS = { moins1h: 'moins d’1 h', '1a10h': '1 à 10 h', '10a50h': '10 à 50 h', plus50h: 'plus de 50 h' };
+const ACHETEUR = { jamais: 'jamais acheté', un: '1 achat', plusieurs: 'plusieurs achats', abonne: 'abonné' };
+const carte = (titre, valeur, ev, def) => `<div class="kpi" title="${def}"><p class="kpi-titre">${titre}</p><p class="kpi-valeur">${valeur}</p><p class="kpi-evol">${ev || '&nbsp;'}</p></div>`;
+const html = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const barres = (liste, total, fmt) => { const max = Math.max(1, ...liste.map((x) => x[1])); return '<ul class="barres">' + liste.map(([k, v]) => `<li><span class="barres-nom" title="${html(k)}">${html(k)}</span><span class="barres-barre"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><span class="barres-val">${fmt ? fmt(v) : nb(v)}${total ? ` <em>${nb(100 * v / total, 1)} %</em>` : ''}</span></li>`).join('') + '</ul>'; };
+%>
+<%- include('partials/head', { titre: 'Statistiques ' + serveur }) %>
+<link rel="stylesheet" href="/assets/stats.css">
+<div class="stats">
+<aside class="stats-filtres">
+    <a class="marque" href="/admin/stats"><%= serveur %> · stats</a>
+    <form method="get" action="/admin/stats">
+        <input type="hidden" name="onglet" value="<%= onglet %>">
+        <label>Du <input type="date" name="du" value="<%= f.du %>"></label>
+        <label>Au <input type="date" name="au" value="<%= f.au %>"></label>
+        <div class="raccourcis">
+            <% [['7 j', 6], ['30 j', 29], ['90 j', 89], ['1 an', 364]].forEach(([t, n]) => { const au = new Date().toISOString().slice(0, 10); const du = new Date(Date.now() - n * 864e5).toISOString().slice(0, 10); %>
+                <a href="?<%= qs({ du, au }) %>"><%= t %></a>
+            <% }) %>
+        </div>
+        <label>Adresse de connexion
+            <select name="adresse"><option value="">Toutes</option><% choix.adresses.forEach((a) => { %><option <%= a === f.adresse ? 'selected' : '' %>><%= a %></option><% }) %></select>
+        </label>
+        <label>Campagne de pub
+            <select name="campagne"><option value="">Toutes</option><% choix.campagnes.forEach((a) => { %><option <%= a === f.campagne ? 'selected' : '' %>><%= a %></option><% }) %></select>
+        </label>
+        <label>Pays
+            <select name="pays"><option value="">Tous</option><% choix.pays.forEach((a) => { %><option <%= a === f.pays ? 'selected' : '' %>><%= a %></option><% }) %></select>
+        </label>
+        <label>Version du jeu
+            <select name="version"><option value="">Toutes</option><% choix.versions.forEach((a) => { %><option <%= a === f.version ? 'selected' : '' %>><%= a %></option><% }) %></select>
+        </label>
+        <label>Acheteur
+            <select name="acheteur"><option value="">Tous</option><% Object.entries(ACHETEUR).forEach(([k, v]) => { %><option value="<%= k %>" <%= k === f.acheteur ? 'selected' : '' %>><%= v %></option><% }) %></select>
+        </label>
+        <label>Temps de jeu total
+            <select name="temps"><option value="">Tous</option><% Object.entries(TEMPS).forEach(([k, v]) => { %><option value="<%= k %>" <%= k === f.temps ? 'selected' : '' %>><%= v %></option><% }) %></select>
+        </label>
+        <label>Inactif depuis au moins
+            <select name="inactif"><option value="">–</option><% [3, 7, 14, 30, 60].forEach((n) => { %><option value="<%= n %>" <%= n === f.inactif ? 'selected' : '' %>><%= n %> jours</option><% }) %></select>
+        </label>
+        <label class="case"><input type="checkbox" name="staff" value="1" <%= f.staff ? 'checked' : '' %>> Compter le staff</label>
+        <button class="btn btn-petit" type="submit">Appliquer</button>
+        <a class="lien gris petit" href="/admin/stats?onglet=<%= onglet %>">Tout effacer</a>
+    </form>
+</aside>
+
+<main class="stats-page">
+    <nav class="onglets">
+        <% onglets.forEach(([id, nom]) => { %><a href="?<%= qs({ onglet: id }) %>" class="<%= id === onglet ? 'actif' : '' %>"><%= nom %></a><% }) %>
+    </nav>
+    <%- include('partials/flash') %>
+
+    <% if (!configure) { %>
+        <div class="vide"><h2>Base du serveur non reliée</h2><p>Pose dans le .env du bot (ou les variables de ton hébergeur) les variables <code>MC_DB_HOST</code>, <code>MC_DB_PORT</code>, <code>MC_DB_NAME</code>, <code>MC_DB_USER</code> et <code>MC_DB_PASSWORD</code> (celles de la base MySQL du serveur Minecraft), puis redémarre le service.</p></div>
+    <% } else if (erreur) { %>
+        <div class="vide"><h2>Erreur de lecture</h2><p class="mono"><%= erreur %></p></div>
+    <% } else if (onglet === 'vue') { const c = data.cur, e = data.evol; %>
+        <p class="gris petit">Du <%= f.du %> au <%= f.au %> (<%= f.jours %> jours), comparé aux <%= f.jours %> jours d’avant.</p>
+        <section class="kpis">
+            <%- carte('En ligne maintenant', nb(c.onlineActuel), '', 'Joueurs connectés en temps réel sur le serveur.') %>
+            <%- carte('Pic du jour', nb(c.picAujourdhui), '', 'Plus grand nombre de connectés simultanés aujourd’hui.') %>
+            <%- carte('Revenu TTC', eur(c.revenu), evol(e.revenu), 'Paiements Tebex terminés sur la période (hors remboursés).') %>
+            <%- carte('Joueurs actifs / jour', nb(c.dau, 1), evol(e.dau), 'Moyenne des joueurs différents connectés chaque jour (DAU).') %>
+            <%- carte('Taux d’achat', pc(c.tauxAchat), evol(e.tauxAchat), 'Part des joueurs actifs de la période qui ont payé au moins une fois.') %>
+            <%- carte('Revenu par payeur', eur(c.arppu), evol(e.arppu), 'Revenu divisé par le nombre de payeurs (ARPPU).') %>
+            <%- carte('Rétention J1', pc(c.j1), evol(e.j1), 'Nouveaux joueurs revenus le lendemain de leur arrivée.') %>
+            <%- carte('Rétention J7', pc(c.j7), evol(e.j7), 'Nouveaux joueurs revenus 7 jours après leur arrivée.') %>
+            <%- carte('Nouveaux / jour', nb(c.dnu, 1), evol(e.dnu), 'Joueurs dont la toute première connexion tombe dans la période, par jour (DNU).') %>
+            <%- carte('Durée de session', duree(c.session), evol(e.session), 'Durée moyenne entre connexion et déconnexion.') %>
+            <%- carte('Joueurs actifs', nb(c.actifs), evol(e.actifs), 'Joueurs différents connectés au moins une fois sur la période.') %>
+            <%- carte('Nouveaux joueurs', nb(c.nouveaux), evol(e.nouveaux), 'Premières connexions sur la période.') %>
+            <%- carte('Pic de connectés', nb(c.pic), evol(e.pic), 'Plus grand nombre de joueurs en même temps (relevé toutes les 5 minutes).') %>
+            <%- carte('Venus une seule fois', pc(c.uneFois), evol(e.uneFois, true), 'Nouveaux joueurs (arrivés depuis plus de 7 jours) qui n’ont joué qu’un seul jour.') %>
+            <%- carte('Revenu par actif / jour', eur(c.arpdau), evol(e.arpdau), 'Revenu divisé par la somme des joueurs actifs de chaque jour (ARPDAU).') %>
+            <%- carte('Temps par joueur', duree(c.tempsParJoueur), evol(e.tempsParJoueur), 'Temps total joué sur la période divisé par le nombre de joueurs actifs.') %>
+            <%- carte('Payeurs', nb(c.payeurs), evol(e.payeurs), 'Comptes différents ayant payé sur la période.') %>
+            <%- carte('Rétention J30', pc(c.j30), evol(e.j30), 'Nouveaux joueurs revenus 30 jours après leur arrivée.') %>
+        </section>
+        <section class="bloc"><h3>Joueurs par jour</h3><canvas data-graph="ligne" data-cle="joueurs"></canvas></section>
+        <section class="bloc"><h3>Revenu par jour</h3><canvas data-graph="barres" data-cle="revenu"></canvas></section>
+        <section class="bloc"><h3>Quand les joueurs sont là</h3><p class="gris petit">Connectés en moyenne, par jour de la semaine et par heure.</p><div class="carte-horaire" data-cle="horaire"></div></section>
+        <script type="application/json" id="donnees"><%- JSON.stringify({ serie: data.serie, horaire: data.carteHoraire }).replace(/</g, '\\u003c') %></script>
+
+    <% } else if (onglet === 'joueurs') { const u = data.uneFois; %>
+        <section class="bloc"><h3>Parcours des nouveaux joueurs</h3><p class="gris petit"><%= nb(data.nouveaux) %> nouveaux joueurs sur la période. Délai : médiane depuis la première connexion.</p>
+            <ul class="entonnoir"><% data.entonnoir.forEach((e) => { %><li><span class="ent-nom"><%= e.nom %></span><span class="ent-barre"><i style="width:<%= Math.max(1, e.part).toFixed(1) %>%"></i></span><span class="ent-val"><%= nb(e.n) %> · <%= pc(e.part) %></span><span class="ent-delai gris"><%= delai(e.delai) %></span></li><% }) %></ul>
+        </section>
+        <section class="bloc"><h3>Rétention par jour d’arrivée</h3><canvas data-graph="retention" data-cle="courbe"></canvas></section>
+        <section class="bloc deux">
+            <div><h3>Venus une seule fois</h3>
+                <p><b><%= nb(u.n) %></b> joueurs (<%= pc(u.part) %> des arrivées de plus de 7 jours), session médiane <b><%= duree(u.dureeMediane) %></b>.</p>
+                <table class="petit"><thead><tr><th></th><th>Une seule fois</th><th>Revenus</th></tr></thead><tbody>
+                    <tr><td>Joueurs</td><td><%= nb(u.comparaison.uneFois.n) %></td><td><%= nb(u.comparaison.revenus.n) %></td></tr>
+                    <tr><td>Temps total moyen</td><td><%= duree(u.comparaison.uneFois.session) %></td><td><%= duree(u.comparaison.revenus.session) %></td></tr>
+                    <tr><td>Ont lancé une partie</td><td><%= pc(u.comparaison.uneFois.partie) %></td><td><%= pc(u.comparaison.revenus.partie) %></td></tr>
+                </tbody></table>
+                <p class="petit">Pendant leur visite : <%= pc(u.aFait.menu) %> ont ouvert un menu, <%= pc(u.aFait.partie) %> ont lancé une partie, <%= pc(u.aFait.finie) %> l’ont finie, <%= pc(u.aFait.quete) %> ont fini une quête, <%= pc(u.aFait.quitteEnPartie) %> ont quitté en pleine partie.</p>
+            </div>
+            <div><h3>Leur dernière action avant de partir</h3><%- barres(u.derniereAction, u.n) %></div>
+        </section>
+        <section class="bloc trois">
+            <div><h3>Versions du jeu</h3><%- barres(data.versions, data.nouveaux) %></div>
+            <div><h3>Pays</h3><%- barres(data.pays, data.nouveaux) %></div>
+            <div><h3>Temps de jeu (actifs)</h3><%- barres(data.tempsDeJeu.map(([k, v]) => [TEMPS[k] || k, v])) %>
+                <h3 class="espace">Inactifs depuis</h3><%- barres(data.inactifs.map((i) => [i.jours + ' jours et plus', i.n])) %></div>
+        </section>
+        <script type="application/json" id="donnees"><%- JSON.stringify({ courbe: data.courbe }).replace(/</g, '\\u003c') %></script>
+
+    <% } else if (onglet === 'pubs') { %>
+        <section class="bloc"><h3>Campagnes</h3>
+            <p class="gris petit">Lien à mettre dans la pub : <code><%= lienPub %>&lt;code&gt;</code>. Un joueur est attribué s’il a cliqué depuis la même connexion dans les 7 jours avant sa première venue, ou s’il se connecte par l’adresse dédiée de la campagne.</p>
+            <div class="table-defile"><table>
+                <thead><tr><th>Campagne</th><th>Clics</th><th>Joueurs</th><th>Revenus J+1</th><th>Une seule fois</th><th>Payeurs</th><th>Revenu</th><th>Coût</th><th>Coût / joueur</th><th>Rentabilité</th><th></th></tr></thead>
+                <tbody>
+                <% data.campagnes.forEach((c) => { %>
+                    <tr>
+                        <td><b><%= c.Nom %></b><div class="mono petit gris"><%= lienPub + c.Code %><%= c.Adresse ? ' · ' + c.Adresse : '' %></div><div class="petit gris"><%= c.Canal %></div></td>
+                        <td><%= nb(c.clics) %> <span class="gris petit">(<%= nb(c.clicsUniques) %> uniques)</span></td>
+                        <td><b><%= nb(c.joueurs) %></b></td><td><%= pc(c.revenus) %></td><td><%= pc(c.uneFois) %></td>
+                        <td><%= nb(c.payeurs) %></td><td><%= eur(c.revenu) %></td>
+                        <td><form method="post" action="/admin/stats/campagnes/<%= c.Code %>/cout" class="en-ligne"><input name="cout" value="<%= c.Cout %>" size="5" inputmode="decimal"> €</form></td>
+                        <td><%= c.coutParJoueur == null ? '–' : eur(c.coutParJoueur) %></td>
+                        <td><%= c.rentabilite == null ? '–' : pc(c.rentabilite) %></td>
+                        <td><form method="post" action="/admin/stats/campagnes/<%= c.Code %>/supprimer"><button class="lien danger petit" type="submit">Supprimer</button></form></td>
+                    </tr>
+                <% }) %>
+                <% if (!data.campagnes.length) { %><tr><td colspan="11" class="gris">Aucune campagne pour l’instant.</td></tr><% } %>
+                </tbody>
+            </table></div>
+            <form class="nouvelle" method="post" action="/admin/stats/campagnes">
+                <label>Code <input name="code" required pattern="[a-z0-9-]{2,32}" placeholder="tiktok-novembre"></label>
+                <label>Nom <input name="nom" required placeholder="TikTok de Lucas"></label>
+                <label>Canal <input name="canal" placeholder="TikTok"></label>
+                <label>Coût (€) <input name="cout" inputmode="decimal" placeholder="0"></label>
+                <label>Adresse dédiée <input name="adresse" placeholder="tk.monserveur.fr (facultatif)"></label>
+                <button class="btn btn-petit" type="submit">Créer la campagne</button>
+            </form>
+            <p class="petit gris">Adresse dédiée : il faut 2 enregistrements DNS chez ton registraire (A vers l’IP du serveur Minecraft et SRV <code>_minecraft._tcp</code> vers son port, qui pointe sur l’adresse elle-même).</p>
+            <p><a class="lien petit" href="/admin/stats/export/pubs.csv?<%= qs({}) %>">Exporter en CSV</a></p>
+        </section>
+        <% if (data.votes && data.votes.length) { %>
+        <section class="bloc"><h3>Votes par site (NuVotifier)</h3>
+            <table><thead><tr><th>Site</th><th>Nombre de votes</th><th>Votants uniques</th></tr></thead><tbody>
+            <% data.votes.forEach((v) => { %><tr><td><b><%= v.site %></b></td><td><%= nb(v.n) %></td><td><%= nb(v.votants) %></td></tr><% }) %>
+            </tbody></table>
+        </section>
+        <% } %>
+        <section class="bloc"><h3>Nouveaux joueurs par adresse de connexion</h3>
+            <table><thead><tr><th>Adresse tapée</th><th>Joueurs</th><th>Revenus J+1</th><th>Une seule fois</th><th>Temps moyen</th><th>Payeurs</th><th>Revenu</th></tr></thead><tbody>
+            <% data.adresses.forEach((a) => { %><tr><td class="mono"><%= a.adresse %></td><td><%= nb(a.joueurs) %></td><td><%= pc(a.revenus) %></td><td><%= pc(a.uneFois) %></td><td><%= duree(a.tempsMoyen) %></td><td><%= nb(a.payeurs) %></td><td><%= eur(a.revenu) %></td></tr><% }) %>
+            </tbody></table>
+        </section>
+
+    <% } else if (onglet === 'boutique') { const t = data.totaux, a = data.abonnements; %>
+        <section class="kpis">
+            <%- carte('Revenu TTC', eur(t.brut), evol(t.precedent ? (100 * (t.brut - t.precedent)) / t.precedent : null), 'Paiements terminés, taxes comprises.') %>
+            <%- carte('Après TVA et frais Tebex', eur(t.net), '', 'Revenu TTC moins la TVA et les frais de paiement retenus par Tebex.') %>
+            <%- carte('Ventes', nb(t.ventes), '', 'Paiements terminés (un panier = une vente).') %>
+            <%- carte('Panier moyen', eur(t.panierMoyen), '', 'Revenu TTC divisé par le nombre de ventes.') %>
+            <%- carte('Acheteurs', nb(t.acheteurs), `${nb(t.nouveauxAcheteurs)} nouveaux`, 'Comptes différents ayant payé ; « nouveaux » = premier achat de leur vie.') %>
+            <%- carte('Remboursé', eur(t.rembourse), t.litiges ? `${t.litiges} litige(s) ouvert(s)` : '', 'Paiements remboursés sur la période.') %>
+            <%- carte('Rétrofacturé', eur(t.retrofacture), '', 'Litiges perdus (chargebacks) : argent repris par la banque du client.') %>
+            <%- carte('Abonnements actifs', nb(a.actifs), `${eur(a.mrr)} / mois`, 'Abonnements Tebex en cours et revenu mensuel récurrent (MRR).') %>
+        </section>
+        <section class="bloc"><h3>Ventes par <select class="unite" onchange="location.search='<%= qs({ unite: '' }) %>'.replace('unite=', 'unite=' + this.value)"><% ['jour', 'semaine', 'mois'].forEach((u) => { %><option <%= u === f.unite ? 'selected' : '' %>><%= u %></option><% }) %></select></h3>
+            <canvas data-graph="ventes" data-cle="serie"></canvas>
+        </section>
+        <section class="bloc"><h3>Par produit</h3>
+            <table><thead><tr><th>Produit</th><th>Ventes</th><th>Revenu TTC</th><th>Offerts</th><th>Renouvellements</th></tr></thead><tbody>
+            <% data.produits.forEach((p) => { %><tr><td><%= p.nom %></td><td><%= nb(p.ventes) %></td><td><%= eur(p.revenu) %></td><td><%= nb(p.cadeaux) %></td><td><%= nb(p.renouvellements) %></td></tr><% }) %>
+            </tbody></table>
+            <p><a class="lien petit" href="/admin/stats/export/boutique.csv?<%= qs({}) %>">Exporter en CSV</a></p>
+        </section>
+        <section class="bloc trois">
+            <% [['Par type de paiement', data.parSequence], ['Par moyen de paiement', data.parMoyen], ['Par pays', data.parPays], ['Par temps de jeu', data.parTempsDeJeu.map((x) => ({ ...x, cle: TEMPS[x.cle] || x.cle }))], ['Par adresse de connexion', data.parAdresse], ['Par campagne', data.parCampagne]].forEach(([titre, l]) => { %>
+                <div><h3><%= titre %></h3><%- barres(l.map((x) => [x.cle, x.revenu]), null, eur) %></div>
+            <% }) %>
+        </section>
+        <section class="bloc deux">
+            <div><h3>Meilleurs acheteurs</h3><table class="petit"><tbody><% data.top.forEach((b) => { %><tr><td><a class="lien" href="/admin/stats/joueur/<%= b.uuid %>"><%= b.pseudo || b.uuid %></a></td><td><%= nb(b.achats) %> achats</td><td><%= eur(b.total) %></td></tr><% }) %></tbody></table></div>
+            <div><h3>Abonnements actifs par grade</h3><%- barres(a.parProduit) %><p class="petit gris"><%= nb(a.renouvellements) %> renouvellements et <%= nb(a.fins) %> fins d’abonnement sur la période.</p></div>
+        </section>
+        <script type="application/json" id="donnees"><%- JSON.stringify({ serie: data.serie }).replace(/</g, '\\u003c') %></script>
+
+    <% } else if (onglet === 'controle') { %>
+        <section class="bloc"><h3>Problèmes d’argent (90 derniers jours)</h3>
+            <p class="gris petit"><%= nb(data.verifies) %> paiements Tebex comparés aux livraisons en jeu.</p>
+            <% if (!data.alertes.length) { %><p class="ok">Aucun problème : chaque paiement a bien été livré, chaque remboursement retiré.</p><% } else { %>
+            <table><thead><tr><th>Problème</th><th>Joueur</th><th>Montant</th><th>Produits</th><th>Livrés</th><th>Transaction</th><th>Date</th></tr></thead><tbody>
+            <% data.alertes.forEach((al) => { const p = al.paiement; %><tr class="<%= al.gravite %>"><td><b><%= al.type %></b></td><td><a class="lien" href="/admin/stats/joueur/<%= p.Uuid %>"><%= p.Pseudo %></a></td><td><%= eur(p.Montant) %></td><td class="petit"><%= p.Produits.map((x) => x.Nom).join(', ') %></td><td><%= al.livres %> / <%= al.attendu %></td><td class="mono petit"><%= p.Transaction %></td><td class="petit"><%= new Date(p.Le).toLocaleString('fr-FR') %></td></tr><% }) %>
+            </tbody></table><% } %>
+            <p class="petit">Que faire : un paiement non livré se relance dans Tebex (Payments, la transaction, « Resend commands ») ; un pack déjà reçu se rembourse dans Tebex.</p>
+            <p><a class="lien petit" href="/admin/stats/export/controle.csv">Exporter en CSV</a></p>
+        </section>
+        <section class="bloc"><h3>Livrés sans paiement Tebex connu</h3><p class="gris petit">Livraisons faites à la main ou avant la mise en place du webhook.</p>
+            <table class="petit"><tbody><% data.sansPaiement.forEach((l) => { %><tr><td><%= l.name %></td><td><%= l.product %></td><td class="mono"><%= l.tx %></td><td><%= new Date(Number(l.delivered_at)).toLocaleString('fr-FR') %></td><td><%= Number(l.revoked_at) ? 'annulé' : '' %></td></tr><% }) %></tbody></table>
+        </section>
+
+    <% } else if (onglet === 'economie') { const m = data.masse; %>
+        <section class="kpis">
+            <%- carte('Coins en circulation', nb(m.coins), '', 'Somme des coins de tous les comptes, maintenant.') %>
+            <%- carte('Coins créés', nb(data.coins.crees), '', 'Coins gagnés sur la période (parties, quêtes, votes, boutique…).') %>
+            <%- carte('Coins dépensés', nb(data.coins.detruits), '', 'Coins dépensés sur la période (achats en jeu…).') %>
+            <%- carte('Solde (inflation)', nb(data.coins.solde), '', 'Créés moins dépensés : positif = la masse de coins grossit.') %>
+            <%- carte('Tickets d’host en stock', nb(m.tickets), '', 'Somme des tickets de tous les comptes.') %>
+            <%- carte('Passes premium actifs', nb(m.premium), '', 'Comptes avec le passe premium en cours.') %>
+            <%- carte('Boosters utilisés', nb(data.boosters), '', 'Boosters d’XP consommés sur la période.') %>
+            <%- carte('Comptes', nb(m.comptes), '', 'Porte-monnaie créés.') %>
+        </section>
+        <section class="bloc deux">
+            <div><h3>D’où viennent les coins</h3><%- barres(data.coins.sources, data.coins.crees) %></div>
+            <div><h3>Où partent les coins</h3><%- barres(data.coins.puits, data.coins.detruits) %></div>
+        </section>
+        <section class="bloc deux">
+            <div><h3>Achats en jeu (coins)</h3><table class="petit"><thead><tr><th>Achat</th><th>Nombre</th><th>Coins</th></tr></thead><tbody><% data.achatsEnJeu.forEach((a) => { %><tr><td><%= a.raison %></td><td><%= nb(a.n) %></td><td><%= nb(a.coins) %></td></tr><% }) %></tbody></table></div>
+            <div><h3>Boîtes ouvertes</h3><%- barres(data.boites) %><h3 class="espace">Tickets d’host : utilisation</h3><%- barres(data.tickets.puits, data.tickets.detruits) %></div>
+        </section>
+        <% if (data.topRiches && data.topRiches.length) { %>
+        <section class="bloc"><h3>Joueurs les plus riches (solde de coins)</h3>
+            <table class="petit"><thead><tr><th>Joueur</th><th>Coins</th><th>Tickets d'host</th></tr></thead><tbody>
+            <% data.topRiches.forEach((r) => { %><tr><td><a class="lien" href="/admin/stats/joueur/<%= r.uuid %>"><%= r.nom %></a></td><td><b><%= nb(r.coins) %></b> coins</td><td><%= nb(r.tickets) %> tickets</td></tr><% }) %>
+            </tbody></table>
+        </section>
+        <% } %>
+
+    <% } else if (onglet === 'progression') { %>
+        <section class="kpis">
+            <%- carte('Niveau moyen', nb(data.niveauMoyen, 1), '', 'Niveau moyen des comptes (filtres appliqués).') %>
+            <%- carte('Niveau médian', nb(data.niveauMedian, 1), '', 'La moitié des joueurs est au-dessus, l’autre en dessous.') %>
+            <%- carte('Palier moyen du passe', nb(data.palierMoyen, 1), `saison ${data.saison}`, 'Palier moyen atteint dans le passe de la saison en cours (900 XP par palier).') %>
+            <%- carte('Joueurs comptés', nb(data.joueurs), '', 'Comptes avec un porte-monnaie.') %>
+        </section>
+        <section class="bloc trois">
+            <div><h3>Répartition des niveaux</h3><%- barres(data.niveaux, data.joueurs) %></div>
+            <div><h3>Paliers du passe</h3><%- barres(data.paliers) %></div>
+            <div><h3>Missions les plus faites</h3><%- barres(data.quetesTop || data.quetes) %></div>
+        </section>
+        <% if (data.quetesFlop && data.quetesFlop.length) { %>
+        <section class="bloc deux">
+            <div><h3>Missions les moins faites</h3><%- barres(data.quetesFlop) %></div>
+            <div><h3>Achats du passe premium en jeu</h3>
+                <p><b><%= nb(data.achatsPremium ? data.achatsPremium.n : 0) %></b> achats du passe premium en coins (total <b><%= nb(data.achatsPremium ? data.achatsPremium.coins : 0) %></b> coins dépensés).</p>
+            </div>
+        </section>
+        <% } %>
+
+    <% } else if (onglet === 'parties') { %>
+        <section class="kpis">
+            <%- carte('Parties lancées', nb(data.total), '', 'Parties démarrées sur la période.') %>
+            <%- carte('Joueurs différents', nb(data.joueursUniques), '', 'Joueurs ayant participé à au moins une partie.') %>
+        </section>
+        <section class="bloc"><h3>Par mode</h3><table><thead><tr><th>Mode</th><th>Parties</th><th>Joueurs en moyenne</th><th>Durée moyenne</th><th>Partis avant la fin</th></tr></thead><tbody>
+            <% data.modes.forEach((m) => { %><tr><td><%= m.mode %></td><td><%= nb(m.parties) %></td><td><%= nb(m.joueursMoyen, 1) %></td><td><%= nb(m.dureeMoyenne, 0) %> min</td><td><%= nb(m.abandons) %></td></tr><% }) %>
+        </tbody></table></section>
+        <section class="bloc"><h3>Parties par jour</h3><canvas data-graph="barresSimples" data-cle="parJour"></canvas></section>
+        <section class="bloc deux"><div><h3>Hosts les plus actifs</h3><%- barres(data.hosts) %></div><div><h3>Déconnexions en pleine partie</h3><%- barres(data.quitsEnPartie) %></div></section>
+        <script type="application/json" id="donnees"><%- JSON.stringify({ parJour: data.parJour }).replace(/</g, '\\u003c') %></script>
+
+    <% } else if (onglet === 'sante') { const s = data; %>
+        <section class="kpis">
+            <%- carte('TPS actuel', nb(s.tps.actuel, 2), '', 'Ticks par seconde en direct (20.0 = performance optimale).') %>
+            <%- carte('TPS moyen (24h)', nb(s.tps.moyen, 2), '', 'Moyenne des relevés de performance sur 24h.') %>
+            <%- carte('TPS minimal (24h)', nb(s.tps.min, 2), '', 'Plus bas relevé de TPS sur 24h.') %>
+            <%- carte('Ralentissements (< 18 TPS)', nb(s.tps.baisses), '', 'Nombre d’intervalles de 5 minutes avec baisse de TPS.') %>
+        </section>
+        <section class="bloc"><h3>État des services et liaisons</h3>
+            <table><thead><tr><th>Composant</th><th>Statut</th><th>Détails techniques</th></tr></thead><tbody>
+            <% s.services.forEach((srv) => { %>
+                <tr>
+                    <td><b><%= srv.nom %></b></td>
+                    <td><span class="<%= srv.statut === 'ok' ? 'pos' : (srv.statut === 'attention' ? 'gris' : 'neg') %>">● <%= srv.statut.toUpperCase() %></span></td>
+                    <td class="petit"><%= srv.detail %></td>
+                </tr>
+            <% }) %>
+            </tbody></table>
+        </section>
+        <% if (s.alertes && s.alertes.length) { %>
+        <section class="bloc"><h3 style="color: var(--rouge);">Alertes de paiement à traiter (<%= s.alertes.length %>)</h3>
+            <table><thead><tr><th>Problème</th><th>Joueur</th><th>Transaction</th><th>Statut</th></tr></thead><tbody>
+            <% s.alertes.forEach((a) => { const p = a.paiement; %>
+                <tr class="<%= a.gravite %>">
+                    <td><b><%= a.type %></b></td>
+                    <td><a class="lien" href="/admin/stats/joueur/<%= p.Uuid %>"><%= p.Pseudo || p.Uuid %></a></td>
+                    <td class="mono petit"><%= p.Transaction %></td>
+                    <td><%= a.livres %> / <%= a.attendu %> livrés</td>
+                </tr>
+            <% }) %>
+            </tbody></table>
+        </section>
+        <% } %>
+        <p><a class="lien petit" href="/admin/stats/export/sante.csv">Exporter l’état de santé en CSV</a></p>
+
+    <% } else if (onglet === 'liste') { %>
+        <form class="recherche" method="get"><% Object.entries(q).forEach(([k, v]) => { if (k !== 'q') { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% } }) %>
+            <input name="q" value="<%= q.q || '' %>" placeholder="Pseudo ou début d’UUID"><button class="btn btn-petit" type="submit">Chercher</button>
+            <a class="lien petit" href="/admin/stats/export/liste.csv?<%= qs({}) %>">Exporter en CSV</a></form>
+        <div class="table-defile"><table class="petit"><thead><tr><th>Joueur</th><th>Arrivé</th><th>Dernière venue</th><th>Temps joué</th><th>Jours</th><th>Adresse</th><th>Pays</th><th>Version</th><th>Achats</th></tr></thead><tbody>
+            <% data.forEach((p) => { %><tr><td><a class="lien" href="/admin/stats/joueur/<%= p.uuid %>"><%= p.nom %></a><%= p.staff ? ' (staff)' : '' %></td><td><%= new Date(p.premier).toLocaleDateString('fr-FR') %></td><td><%= new Date(p.dernier).toLocaleDateString('fr-FR') %></td><td><%= duree(p.secs) %></td><td><%= nb(p.jours) %></td><td class="mono"><%= p.adresse %></td><td><%= p.pays %></td><td><%= p.version %></td><td><%= p.achats ? eur(p.depense) : '' %></td></tr><% }) %>
+        </tbody></table></div>
+    <% } %>
+</main>
+</div>
+<script src="/assets/vendor/chart.umd.min.js" defer></script>
+<script src="/assets/stats.js" defer></script>
+</body>
+</html>

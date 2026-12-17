@@ -1,0 +1,33 @@
+[
+  {
+    "version": "2026.01.15",
+    "numero": 1,
+    "intro": "Première mise à jour de la saison : un nouveau mode et des corrections.",
+    "rubriques": [
+      {
+        "emoji": "🎮",
+        "titre": "Nouveau mode",
+        "lignes": [
+          {
+            "texte": "Loup-Garou UHC disponible pour tous les hosts",
+            "details": [
+              "Composition réglable dans /lg config",
+              "Fiches des rôles sur le site"
+            ]
+          },
+          "Le classement compte maintenant ce mode"
+        ]
+      },
+      {
+        "emoji": "🛠️",
+        "titre": "Corrections",
+        "lignes": [
+          "La bordure ne téléporte plus les spectateurs",
+          "Les menus du hub ont tous un bouton retour"
+        ],
+        "note": "Merci à ceux qui ont signalé ces bugs."
+      }
+    ],
+    "fin": "Bon jeu !"
+  }
+]

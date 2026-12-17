@@ -1,0 +1,38 @@
+<%- include('partials/head', { titre: 'Tableau de bord' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Tes serveurs</h1>
+        <% if (guilds.length) { %>
+            <p class="chapeau">Les serveurs où XenBot est installé et où tu es administrateur ou membre du staff. Le staff accède aux sanctions, aux journaux et aux fiches des membres.</p>
+            <% if (guilds.length > 6) { %>
+                <input class="recherche-serveurs" type="search" placeholder="Chercher un serveur" aria-label="Chercher un serveur" data-filtre-liste="liste-serveurs">
+            <% } %>
+            <div class="serveurs" id="liste-serveurs">
+                <% guilds.forEach(guild => { %>
+                    <a href="/dashboard/<%= guild.id %><%= guild.admin ? '' : '/sanctions' %>" data-texte="<%= guild.name.toLowerCase() %>">
+                        <% if (guild.icon) { %>
+                            <img src="https://cdn.discordapp.com/icons/<%= guild.id %>/<%= guild.icon %>.png?size=96" alt="" width="48" height="48">
+                        <% } else { %>
+                            <span class="initiale"><%= guild.name.charAt(0).toUpperCase() %></span>
+                        <% } %>
+                        <span class="nom-serveur"><%= guild.name %><small><%= guild.admin ? 'Administrateur' : 'Staff : sanctions, journaux, classement' %></small></span>
+                        <svg class="fleche" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </a>
+                <% }) %>
+                <a class="ajouter-serveur" href="<%= lienInvitation %>" target="_blank" rel="noopener">
+                    <span class="initiale">+</span>
+                    <span class="nom-serveur">Ajouter à un autre serveur<small>Il faut en être administrateur</small></span>
+                </a>
+            </div>
+            <p class="vide" id="liste-serveurs-vide" hidden>Aucun serveur ne porte ce nom.</p>
+        <% } else { %>
+            <p class="chapeau">XenBot n'est installé sur aucun serveur où tu es administrateur ou membre du staff.</p>
+            <p><a class="btn btn-accent" href="<%= lienInvitation %>" target="_blank" rel="noopener">Ajouter à Discord</a></p>
+        <% } %>
+        <p class="petit gris">Connecté en tant que <%= user.global_name || user.username %>. <a href="/logout">Se déconnecter</a></p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

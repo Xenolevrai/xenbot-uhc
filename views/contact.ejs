@@ -1,0 +1,37 @@
+<%- include('partials/head', { titre: 'Contact' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Contact</h1>
+        <p class="chapeau">Un bug, une question, une idée : le message arrive directement chez nous sur Discord. Pour une urgence, passe plutôt sur le <a href="<%= lienSupport %>" target="_blank" rel="noopener">serveur Discord</a>.</p>
+
+        <form class="bloc" action="/contact/send" method="POST">
+            <div class="champs">
+                <div class="large">
+                    <label for="category">Sujet</label>
+                    <select id="category" name="category" required>
+                        <option value="Question / Aide">Question ou aide</option>
+                        <option value="Bug/Crash">Bug ou plantage</option>
+                        <option value="Suggestion">Suggestion</option>
+                        <option value="Autre">Autre</option>
+                    </select>
+                </div>
+                <div class="large">
+                    <label for="message">Message</label>
+                    <textarea id="message" name="message" maxlength="1000" required></textarea>
+                    <p class="aide">
+                        <% if (user) { %>
+                            Envoyé en tant que <%= user.username %> : on pourra te répondre sur Discord.
+                        <% } else { %>
+                            Tu n'es pas connecté. <a href="/auth/discord">Connecte-toi</a> si tu veux une réponse.
+                        <% } %>
+                    </p>
+                </div>
+            </div>
+            <button class="btn" type="submit">Envoyer</button>
+        </form>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

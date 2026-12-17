@@ -1,0 +1,126 @@
+<%- include('partials/head', { titre: 'Confidentialité et cookies' }) %>
+<%- include('partials/nav') %>
+
+<main class="page">
+    <nav class="sommaire" aria-label="Sommaire">
+        <a href="#responsable">Responsable</a>
+        <a href="#donnees">Données traitées</a>
+        <a href="#messages">Contenu des messages</a>
+        <a href="#blacklist">La blacklist</a>
+        <a href="#destinataires">Destinataires</a>
+        <a href="#durees">Durées de conservation</a>
+        <a href="#cookies">Cookies</a>
+        <a href="#droits">Tes droits</a>
+        <a href="#mineurs">Mineurs</a>
+        <a href="#modifications">Modifications</a>
+    </nav>
+
+    <div class="prose">
+        <h1>Confidentialité et cookies</h1>
+        <p class="gris">Dernière mise à jour : 13 novembre 2026</p>
+        <p class="chapeau">Cette page explique quelles données XenBot traite, pourquoi, pendant combien de temps, et comment exercer tes droits. Elle s'applique au bot Discord, à ce site et au plugin Minecraft.</p>
+
+        <h2 id="responsable">Responsable du traitement</h2>
+        <p>Le service est édité par <%= legal.editeur %>. Pour toute question sur tes données<% if (legal.contact) { %>, écris à <a href="mailto:<%= legal.contact %>"><%= legal.contact %></a> ou<% } %> utilise la page <a href="/contact">Contact</a> ou le <a href="<%= lienSupport %>" target="_blank" rel="noopener">serveur Discord</a>.</p>
+        <p>Deux cas sont à distinguer :</p>
+        <ul>
+            <li><strong>Ce que nous décidons</strong> : ton compte sur ce site, ton compte Minecraft relié, les stats du serveur Minecraft <%= serveur %>, les signalements de bugs et les messages de contact. Pour ces données, nous sommes responsables du traitement.</li>
+            <li><strong>Ce que décide un serveur Discord</strong> : ses réglages, sa blacklist, ses sanctions, ses journaux, la progression de ses membres, ses tickets et ses parties. Ses administrateurs choisissent ce qu'ils activent : ils sont responsables du traitement, et nous agissons pour leur compte comme sous-traitant, selon l'<a href="/sous-traitance">accord de traitement des données</a>. Pour ces données, adresse-toi d'abord au serveur concerné ; nous l'aidons à te répondre, et tu peux aussi nous écrire.</li>
+        </ul>
+        <p><strong>Les serveurs sont séparés</strong> : un serveur ne voit jamais les sanctions, les journaux, les niveaux ni les réglages d'un autre. La seule exception est la blacklist, que deux serveurs peuvent décider ensemble de partager.</p>
+
+        <h2 id="donnees">Données traitées, finalités et bases légales</h2>
+        <table>
+            <thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale</th></tr></thead>
+            <tbody>
+                <tr><td><strong>Réglages d'un serveur</strong><div class="petit gris">Identifiants du serveur, des salons, des rôles et des hosts</div></td><td>Faire fonctionner le bot sur ce serveur</td><td>Exécution du service demandé</td></tr>
+                <tr><td><strong>Progression sur un serveur</strong><div class="petit gris">Identifiant Discord, XP, nombre de messages, minutes en vocal, parties jouées (séparément pour chaque serveur)</div></td><td>Niveaux, classement et rôles de récompense du serveur</td><td>Intérêt légitime (animation de la communauté)</td></tr>
+                <tr><td><strong>Journaux d'un serveur</strong><div class="petit gris">Si le serveur les active : messages supprimés ou modifiés (avec leur texte), arrivées et départs, pseudos et rôles, entrées et sorties des vocaux, sanctions, commandes utilisées, tickets, parties ; identifiants et pseudos Discord concernés</div></td><td>Permettre au staff du serveur de modérer et de retrouver ce qui s'est passé</td><td>Intérêt légitime du serveur (sécurité et modération)</td></tr>
+                <tr><td><strong>Sanctions d'un serveur</strong><div class="petit gris">Identifiant et pseudo Discord, type, raison, preuve (lien), durée, auteur, levée, notes du staff</div></td><td>Tenir le casier de modération du serveur et appliquer les sanctions dans le temps</td><td>Intérêt légitime (sécurité et modération du serveur)</td></tr>
+                <tr><td><strong>Chaîne Twitch reliée</strong><div class="petit gris">Si le serveur relie sa chaîne : identifiant et pseudo Twitch de la chaîne, admin qui l'a reliée, citations et compteurs du chat. Pendant un live : pseudos Twitch des personnes qui écrivent et leur nombre de messages (pas le texte), suivis, abonnements et raids. Journal du staff : pseudo et motif quand le filtre retire un message, texte de ce message seulement si le serveur garde le texte des messages (30 jours au plus, comme les journaux Discord), texte saisi dans une récompense de points de chaîne. Après le live : statistiques et les 5 pseudos les plus actifs, gardés un an. Le jeton Twitch du streamer n'est pas conservé</div></td><td>Annoncer les lives, modérer le chat Twitch, faire le récapitulatif d'un live</td><td>Intérêt légitime du serveur (animation et modération de sa communauté)</td></tr>
+                <tr><td><strong>Inscriptions aux parties</strong><div class="petit gris">Identifiant Discord, pseudo Minecraft donné</div></td><td>Tenir la liste des inscrits, tirer au sort, établir la whitelist</td><td>Exécution du service demandé</td></tr>
+                <tr><td><strong>Compte relié et pseudos de partie</strong><div class="petit gris">Identifiant Discord, UUID et pseudo Minecraft principal (via /link), jusqu'à 10 pseudos secondaires (/pseudo) et pseudo Twitch associé. Un serveur Minecraft partenaire peut aussi relier ton compte pour son seul serveur Discord, par le même code à recopier</div></td><td>Prouver la propriété d'un compte, faciliter l'inscription aux parties et participer aux tirages Twitch</td><td>Consentement (tu saisis ou relies toi-même ces informations et peux les retirer)</td></tr>
+                <tr><td><strong>Stats et grade en jeu</strong><div class="petit gris">UUID et pseudo Minecraft, grade, ELO, victoires, parties et kills par mode, envoyés par le serveur Minecraft relié au serveur Discord (<%= serveur %> ou un partenaire avec sa clé d'API) et gardés séparément pour chacun</div></td><td>Afficher le classement de ce serveur Minecraft et donner le rôle Discord du grade, sur son seul serveur Discord</td><td>Intérêt légitime (animation de la communauté)</td></tr>
+                <tr><td><strong>Blacklist</strong><div class="petit gris">Pseudo et UUID Minecraft, comptes Discord associés, raison, note, auteur, date, serveur d'origine</div></td><td>Écarter des parties les joueurs sanctionnés par un serveur</td><td>Intérêt légitime (sécurité et équité des parties)</td></tr>
+                <tr><td><strong>Propositions de blacklist</strong><div class="petit gris">Auteur, joueur visé, raison</div></td><td>Soumettre un signalement aux administrateurs</td><td>Intérêt légitime</td></tr>
+                <tr><td><strong>Connexion au site</strong><div class="petit gris">Identifiant, pseudo et avatar Discord, liste de tes serveurs</div></td><td>T'identifier et afficher les serveurs que tu administres</td><td>Exécution du service demandé</td></tr>
+                <tr><td><strong>Signalements de bugs</strong><div class="petit gris">Identifiant Discord, pseudo Minecraft du compte relié, texte du formulaire, statut</div></td><td>Suivre et corriger les bugs signalés, te prévenir quand leur statut change</td><td>Intérêt légitime (bon fonctionnement du serveur)</td></tr>
+                <tr><td><strong>Messages de contact</strong><div class="petit gris">Texte envoyé, identifiant Discord si tu es connecté</div></td><td>Répondre à ta demande</td><td>Intérêt légitime</td></tr>
+                <tr><td><strong>Journaux techniques</strong><div class="petit gris">Erreurs du bot, sans contenu de message</div></td><td>Corriger les pannes</td><td>Intérêt légitime</td></tr>
+            </tbody>
+        </table>
+        <p>Nous ne vendons aucune donnée, ne faisons ni publicité ni profilage, et n'utilisons aucun outil de mesure d'audience.</p>
+
+        <h2 id="messages">Contenu des messages</h2>
+        <p>Le bot ne conserve pas le contenu des messages. Il le lit dans ces cas seulement :</p>
+        <ul>
+            <li><strong>Compter l'XP</strong> : seul le compteur est modifié.</li>
+            <li><strong>Salons de bugs et de suggestions</strong> : le message est republié mis en forme dans le même salon.</li>
+            <li><strong>Journaux de modération</strong> : si un serveur les active, un message supprimé ou modifié est recopié dans un salon Discord de ce serveur. Il n'est pas stocké chez nous.</li>
+            <li><strong>Tickets</strong> : à la fermeture, une retranscription est produite et envoyée sur Discord, au joueur et au salon de logs du serveur. Elle n'est pas stockée chez nous.</li>
+        </ul>
+
+        <h2 id="blacklist">La blacklist</h2>
+        <p>Une entrée de blacklist concerne une personne qui n'a pas forcément utilisé le bot. Voici ce qu'il faut savoir si tu es concerné.</p>
+        <ul>
+            <li><strong>Qui t'a inscrit</strong> : les administrateurs d'un serveur Discord, sous leur responsabilité. La raison qu'ils ont indiquée t'est affichée quand une inscription t'est refusée.</li>
+            <li><strong>Qui voit l'entrée</strong> : les administrateurs de ce serveur, les rôles qu'ils autorisent, et les serveurs partenaires qu'ils ont acceptés. Sur un serveur Minecraft relié, les hosts de ces serveurs la voient en jeu. Elle n'est pas publique.</li>
+            <li><strong>D'où vient ton UUID</strong> : de l'interface publique de Mojang, à partir du pseudo indiqué.</li>
+            <li><strong>Comment tu es prévenu</strong> : si ton compte Discord est connu, le bot t'envoie un message privé au moment de l'ajout.</li>
+            <li><strong>Contester</strong> : adresse-toi au serveur concerné, ou à nous. Tu peux demander l'accès à l'entrée, sa correction ou son effacement, et t'opposer au traitement. Nous répondons sous un mois.</li>
+        </ul>
+
+        <h2 id="destinataires">Destinataires et hébergement</h2>
+        <ul>
+            <li><strong>Hébergeur du bot et du site</strong> : <%= legal.hebergeur %>.</li>
+            <li><strong>Base de données</strong> : <%= legal.baseDeDonnees %>.</li>
+            <li><strong>Serveur Minecraft <%= serveur %></strong> : le bot lit dans sa base les stats et les sanctions en jeu, seulement pour le Discord de <%= serveur %>.</li>
+            <li><strong>Discord</strong> : le bot fonctionne à travers Discord (États-Unis), qui traite tes données selon sa propre politique.</li>
+            <li><strong>Les autres serveurs Discord</strong> : aucun, sauf pour la blacklist d'un serveur qui a choisi de la partager avec un partenaire.</li>
+            <li><strong>Mojang (Microsoft)</strong> : le bot lui envoie un pseudo Minecraft pour obtenir l'UUID correspondant.</li>
+            <li><strong>mc-heads.net</strong> : le tableau de bord y charge l'image de la tête des joueurs listés. Ton navigateur lui transmet alors ton adresse IP et le pseudo affiché.</li>
+            <li><strong>Têtes dans les listes de partie</strong> : le bot télécharge chez mc-heads.net la tête des joueurs retenus (à partir du pseudo Minecraft seul) et la garde comme emoji du bot sur Discord, nommé d'après ce pseudo. Les plus anciennes sont supprimées quand la place manque.</li>
+        </ul>
+        <p>Certains de ces prestataires sont établis hors de l'Union européenne. Les transferts vers le Royaume-Uni reposent sur la décision d'adéquation de la Commission européenne ; vers les États-Unis, sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) pour les entreprises certifiées, ou à défaut sur les clauses contractuelles types de la Commission.</p>
+        <p>Les polices de caractères sont servies par ce site : aucune requête n'est envoyée à Google.</p>
+
+        <h2 id="durees">Durées de conservation</h2>
+        <div class="lignes">
+            <div><span class="cle">Réglages et blacklist d'un serveur</span><span class="valeur">Tant que le bot est sur le serveur, puis 30 jours après son retrait. Passé ce délai, ils sont effacés automatiquement.</span></div>
+            <div><span class="cle">Progression sur un serveur</span><span class="valeur">Jusqu'à ta demande de suppression, et au plus 3 ans après ta dernière activité sur ce serveur ; 30 jours après le retrait du bot.</span></div>
+            <div><span class="cle">Journaux d'un serveur</span><span class="valeur">7, 30 ou 90 jours selon le réglage du serveur (90 au plus). Le texte d'un message supprimé ou modifié est effacé plus tôt : 30 jours au plus, ou jamais gardé si le serveur le choisit.</span></div>
+            <div><span class="cle">Sanctions d'un serveur</span><span class="valeur">3 ans après la sanction, sauf un bannissement définitif tant qu'il s'applique ; 30 jours après le retrait du bot. Une demande de suppression se fait auprès du serveur concerné ou de nous, comme pour la blacklist.</span></div>
+            <div><span class="cle">Chaîne Twitch reliée</span><span class="valeur">Tant que la chaîne est reliée au serveur, 30 jours après le retrait du bot. Statistiques d'un live terminé : un an. Le jeton du compte bot Twitch est chiffré.</span></div>
+            <div><span class="cle">Stats et grade en jeu</span><span class="valeur">Tant que le joueur est actif sur le serveur Minecraft, et au plus 3 ans après sa dernière partie. Effacées 30 jours après le retrait du bot du serveur Discord concerné.</span></div>
+            <div><span class="cle">Inscriptions</span><span class="valeur">Jusqu'à la clôture de la partie.</span></div>
+            <div><span class="cle">Compte relié et pseudos</span><span class="valeur">Jusqu'à ce que tu retires le lien (<span class="mono">/delier</span>, <span class="mono">/pseudo retirer</span>) ou 3 ans d'inactivité pour les pseudos secondaires et Twitch.</span></div>
+            <div><span class="cle">Code de liaison</span><span class="valeur">10 minutes.</span></div>
+            <div><span class="cle">Session sur le site</span><span class="valeur">7 jours au plus, ou jusqu'à ta déconnexion. Elle ne contient que ton identifiant, ton pseudo et la liste de tes serveurs.</span></div>
+            <div><span class="cle">Signalements de bugs</span><span class="valeur">Un an après leur clôture (corrigé, refusé ou doublon). Si tu demandes la suppression de tes données, ton nom est retiré du signalement.</span></div>
+            <div><span class="cle">Messages de contact</span><span class="valeur">Ils arrivent dans un salon Discord privé de l'équipe et y sont supprimés une fois la demande traitée, au plus tard au bout d'un an.</span></div>
+        </div>
+
+        <h2 id="cookies">Cookies</h2>
+        <p>Le site dépose un seul cookie, <span class="mono">connect.sid</span>, et seulement quand tu te connectes avec Discord. Il sert à te reconnaître d'une page à l'autre et expire au bout de 7 jours ou à ta déconnexion. Il est strictement nécessaire au fonctionnement du site : la loi n'exige pas ton consentement pour ce type de cookie, c'est pourquoi tu ne vois pas de bandeau.</p>
+        <p>Il n'y a ni cookie publicitaire, ni cookie de mesure d'audience, ni traceur de réseau social.</p>
+
+        <h2 id="droits">Tes droits</h2>
+        <p>Le règlement général sur la protection des données (RGPD) te donne les droits suivants sur les données qui te concernent :</p>
+        <ul>
+            <li><strong>Accès et portabilité</strong> : la page <a href="/mes-donnees">Mes données</a> affiche ce que le bot détient sur toi et te permet de le télécharger.</li>
+            <li><strong>Effacement</strong> : la même page supprime ta progression sur les serveurs, ton compte relié, tes inscriptions et tes propositions. Les sanctions, la blacklist et les journaux appartiennent aux serveurs : demande-leur, ou à nous. <span class="mono">/delier</span> retire le lien avec Minecraft à tout moment.</li>
+            <li><strong>Rectification, opposition, limitation</strong> : sur demande, y compris pour une entrée de blacklist.</li>
+            <li><strong>Retrait du consentement</strong> : pour le compte relié, à tout moment, sans effet sur le passé.</li>
+        </ul>
+        <p>Pour exercer un droit qui n'est pas couvert par la page Mes données, écris-nous depuis la page <a href="/contact">Contact</a>. Nous répondons dans un délai d'un mois et pouvons te demander de prouver que le compte est le tien.</p>
+        <p>Si tu estimes que tes droits ne sont pas respectés, tu peux saisir la CNIL : <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">cnil.fr/fr/plaintes</a>.</p>
+
+        <h2 id="mineurs">Mineurs</h2>
+        <p>Le service s'utilise à travers Discord, dont les conditions fixent un âge minimum (15 ans en France pour consentir seul au traitement de ses données). Nous ne collectons sciemment aucune donnée d'un enfant plus jeune. Un parent peut demander la suppression des données de son enfant par la page Contact.</p>
+
+        <h2 id="modifications">Modifications</h2>
+        <p>Cette page est mise à jour quand le service évolue. La date en haut de page indique la dernière version ; un changement important est annoncé sur le serveur Discord.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

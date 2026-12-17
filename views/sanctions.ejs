@@ -1,0 +1,77 @@
+<%- include('partials/head', { titre: `Sanctions · ${guild.name}` }) %>
+<% const jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); %>
+
+<div class="tableau" data-serveur="<%= guild.id %>">
+<%- include('partials/lateral', { actif: 'sanctions' }) %>
+<main class="contenu">
+    <%- include('partials/flash') %>
+    <div class="prose large">
+        <h1>Sanctions</h1>
+        <p><a class="lien" href="/dashboard/<%= guild.id %>/journaux">Voir les journaux</a></p>
+        <p class="chapeau">
+            Hors sanctions levées :
+            <% Object.entries(sanctions.NOMS).forEach(([id, nom], i) => { %><%= i ? ' · ' : '' %><%= nom %> : <strong><%= parType[id] || 0 %></strong><% }) %>
+        </p>
+
+        <form method="get" class="champs">
+            <label>Membre <input type="search" name="membre" value="<%= q.membre %>" placeholder="Pseudo ou ID Discord"></label>
+            <label>Type
+                <select name="type">
+                    <option value="">Tous</option>
+                    <% Object.entries(sanctions.NOMS).forEach(([id, nom]) => { %><option value="<%= id %>" <%= q.type === id ? 'selected' : '' %>><%= nom %></option><% }) %>
+                </select>
+            </label>
+            <label>État
+                <select name="etat">
+                    <option value="">Toutes</option>
+                    <option value="actives" <%= q.etat === 'actives' ? 'selected' : '' %>>En cours (mute, ban)</option>
+                    <option value="levees" <%= q.etat === 'levees' ? 'selected' : '' %>>Levées</option>
+                </select>
+            </label>
+            <div class="large"><button class="btn" type="submit">Filtrer</button></div>
+        </form>
+
+        <% if (!liste.length) { %>
+            <p class="vide">Aucune sanction ne correspond.</p>
+        <% } else { %>
+            <table>
+                <thead><tr><th>N°</th><th>Membre</th><th>Sanction</th><th>Raison</th><th>Par</th><th></th></tr></thead>
+                <tbody>
+                    <% liste.forEach(s => { %>
+                        <tr>
+                            <td class="mono">#<%= s.Numero %></td>
+                            <td>
+                                <a class="lien" href="/dashboard/<%= guild.id %>/membre/<%= s.Cible %>"><%= nomDe(s.Cible, s.CibleNom) %></a>
+                                <div class="petit gris mono"><%= s.Cible %></div>
+                            </td>
+                            <td>
+                                <strong><%= sanctions.nomComplet(s) %></strong>
+                                <div class="petit gris"><%= jour(s.createdAt) %><% if (s.Active && s.Fin) { %> · jusqu'au <%= jour(s.Fin) %><% } else if (s.Active) { %> · en cours<% } else if (['mute', 'ban', 'gameban'].includes(s.Type) && !s.LeveeLe) { %> · terminée<% } %></div>
+                            </td>
+                            <td>
+                                <%= s.Raison || '—' %>
+                                <% if (s.Preuve) { %><div class="petit"><a class="lien" href="<%= s.Preuve %>" target="_blank" rel="noopener noreferrer">Preuve</a></div><% } %>
+                                <% if (s.LeveeLe) { %><div class="petit gris">Levée le <%= jour(s.LeveeLe) %><%= s.LeveeRaison ? ` : ${s.LeveeRaison}` : '' %></div><% } %>
+                            </td>
+                            <td class="petit"><%= s.Auto ? 'automatique' : nomDe(s.Auteur, s.AuteurNom) %></td>
+                            <td>
+                                <%# Une sanction finie (mute ou ban arrivé à terme, expulsion) n'a plus rien à lever. %>
+                                <% if (!s.LeveeLe && (s.Type === 'avertissement' || s.Active)) { %>
+                                    <form method="post" action="/dashboard/<%= guild.id %>/sanctions/<%= s.Numero %>/lever" class="ligne-action">
+                                        <input type="hidden" name="retour" value="?<%= new URLSearchParams(q).toString() %>">
+                                        <input type="text" name="raison" maxlength="300" placeholder="Motif de la levée" aria-label="Motif de la levée de la sanction <%= s.Numero %>">
+                                        <button class="lien danger" type="submit">Lever</button>
+                                    </form>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <% if (liste.length === 300) { %><p class="petit gris">Les 300 plus récentes sont affichées : filtre par membre pour remonter plus loin.</p><% } %>
+        <% } %>
+    </div>
+</main>
+</div>
+</body>
+</html>

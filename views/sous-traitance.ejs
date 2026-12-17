@@ -1,0 +1,46 @@
+<%- include('partials/head', { titre: 'Accord de traitement des données' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Accord de traitement des données</h1>
+        <p class="gris">Dernière mise à jour : 13 novembre 2026</p>
+        <p class="chapeau">Cet accord s'applique à chaque serveur Discord qui utilise XenBot. Il répond à l'article 28 du RGPD : pour les données de ton serveur, tu es <strong>responsable du traitement</strong> et XenBot (édité par <%= legal.editeur %>) est ton <strong>sous-traitant</strong>. Il fait partie des <a href="/terms">conditions d'utilisation</a> et s'accepte en ajoutant le bot à un serveur.</p>
+
+        <h2>Objet et durée</h2>
+        <p>XenBot héberge et traite les données de ton serveur pour faire fonctionner les fonctions que tu actives. L'accord dure tant que le bot est sur ton serveur, puis 30 jours, le temps d'effacer les données.</p>
+
+        <h2>Données et personnes concernées</h2>
+        <ul>
+            <li><strong>Personnes</strong> : les membres de ton serveur, ton équipe, et les joueurs inscrits dans ta blacklist (qui ne sont pas forcément membres).</li>
+            <li><strong>Données</strong>, selon ce que tu actives : réglages, blacklist, sanctions et notes du staff, journaux (dont le texte des messages supprimés ou modifiés), progression et niveaux, inscriptions aux parties, tickets. Le détail et les durées sont sur la page <a href="/privacy">Confidentialité</a>.</li>
+            <li><strong>Jamais</strong> de donnée sensible au sens de l'article 9 du RGPD (santé, origine, opinions, religion, orientation) : n'en écris pas dans une raison, une note ou un ticket.</li>
+        </ul>
+
+        <h2>Ce que XenBot s'engage à faire</h2>
+        <ul>
+            <li><strong>Suivre tes instructions</strong> : tes réglages du tableau de bord et les commandes de ton équipe sont tes instructions. Nous n'utilisons pas les données de ton serveur pour nous-mêmes, ni pour un autre serveur.</li>
+            <li><strong>Séparer les serveurs</strong> : aucun autre serveur ne voit tes données, sauf la blacklist si tu choisis de la partager avec un partenaire.</li>
+            <li><strong>Confidentialité</strong> : seul l'éditeur a un accès technique à la base, pour la maintenance et la sécurité.</li>
+            <li><strong>Sécurité</strong> : connexions chiffrées (HTTPS), accès au site vérifié en direct d'après les droits Discord (un membre qui perd son rôle perd l'accès), sessions sans jeton Discord, durées de conservation appliquées automatiquement.</li>
+            <li><strong>Sous-traitants ultérieurs</strong> : <%= legal.hebergeur %> (hébergement) ; <%= legal.baseDeDonnees %> (base de données) ; Discord Inc. (plateforme, États-Unis). Un changement est annoncé sur le serveur Discord de XenBot avant d'être appliqué, et tu peux t'y opposer en retirant le bot.</li>
+            <li><strong>Droits des personnes</strong> : la page <a href="/mes-donnees">Mes données</a> permet à chacun de consulter et d'exporter ce qui le concerne ; nous t'aidons à répondre aux autres demandes.</li>
+            <li><strong>Violation de données</strong> : nous te prévenons sans délai injustifié, avec ce que nous savons, pour que tu puisses informer la CNIL dans les 72 heures si nécessaire.</li>
+            <li><strong>Fin de l'accord</strong> : 30 jours après le retrait du bot, les données de ton serveur sont effacées. Avant, tu peux exporter tes journaux depuis le tableau de bord.</li>
+            <li><strong>Information</strong> : cette page, la page Confidentialité et, sur demande, le registre des traitements te permettent de vérifier ces engagements.</li>
+        </ul>
+
+        <h2>Ce que tu t'engages à faire</h2>
+        <ul>
+            <li>N'activer que les fonctions dont ton serveur a besoin, et choisir des durées de conservation adaptées.</li>
+            <li><strong>Informer tes membres</strong> : règlement, salon d'accueil ou panneau. Un texte prêt à copier se trouve dans le tableau de bord, section Modération.</li>
+            <li>Réserver l'accès aux sanctions et aux journaux à ton équipe, et utiliser ces données seulement pour modérer ton serveur.</li>
+            <li>Répondre aux demandes des membres sur les données de ton serveur (accès, rectification, effacement d'une sanction injustifiée).</li>
+        </ul>
+
+        <h2>Contact</h2>
+        <p>La page <a href="/contact">Contact</a><% if (legal.contact) { %>, ou <a href="mailto:<%= legal.contact %>"><%= legal.contact %></a><% } %>.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

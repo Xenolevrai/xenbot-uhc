@@ -1,0 +1,66 @@
+<%- include('partials/head', { titre: `Journaux · ${guild.name}` }) %>
+<% const quand = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); %>
+<% const lien = (p) => `?${new URLSearchParams({ ...q, page: p }).toString()}`; %>
+
+<div class="tableau" data-serveur="<%= guild.id %>">
+<%- include('partials/lateral', { actif: 'journaux' }) %>
+<main class="contenu">
+    <%- include('partials/flash') %>
+    <div class="prose large">
+        <h1>Journaux</h1>
+        <p class="chapeau"><strong><%= total %></strong> ligne<%= total > 1 ? 's trouvées' : ' trouvée' %>. Seul ce serveur est visible ici ; un événement apparaît dès qu'il se produit.</p>
+        <% if (!actif) { %><p class="vide">L'enregistrement sur le site est coupé pour ce serveur (Modération, Journaux). Les lignes déjà gardées restent jusqu'à leur expiration.</p><% } %>
+
+        <form method="get" class="champs">
+            <label>Type
+                <select name="type">
+                    <option value="">Tous</option>
+                    <% Object.entries(TYPES).forEach(([id, nom]) => { %><option value="<%= id %>" <%= q.type === id ? 'selected' : '' %>><%= nom %></option><% }) %>
+                </select>
+            </label>
+            <label>Membre <input type="search" name="membre" value="<%= q.membre %>" placeholder="Pseudo ou ID Discord"></label>
+            <label>Salon
+                <select name="salon">
+                    <option value="">Tous</option>
+                    <% salons.forEach(s => { %><option value="<%= s.id %>" <%= q.salon === s.id ? 'selected' : '' %>># <%= s.name %></option><% }) %>
+                </select>
+            </label>
+            <label>Contient <input type="search" name="texte" value="<%= q.texte %>" placeholder="Mot, raison…"></label>
+            <label>Du <input type="date" name="du" value="<%= q.du %>"></label>
+            <label>Au <input type="date" name="au" value="<%= q.au %>"></label>
+            <div class="large actions-message">
+                <button class="btn" type="submit">Filtrer</button>
+                <% if (admin) { %><a class="lien" href="/dashboard/<%= guild.id %>/journaux.csv?<%= new URLSearchParams(q).toString() %>">Exporter en CSV</a><% } %>
+            </div>
+        </form>
+
+        <% if (!liste.length) { %>
+            <p class="vide">Aucune ligne ne correspond.</p>
+        <% } else { %>
+            <table>
+                <thead><tr><th>Quand</th><th>Type</th><th>Événement</th><th>Membres</th></tr></thead>
+                <tbody>
+                    <% liste.forEach(j => { %>
+                        <tr>
+                            <td class="petit"><%= quand(j.createdAt) %></td>
+                            <td class="petit"><%= TYPES[j.Type] || j.Type %></td>
+                            <td>
+                                <strong><%= j.Titre %></strong>
+                                <div class="petit texte-journal"><%= j.texte %></div>
+                                <% if (j.Contenu) { %><blockquote class="petit"><%= j.Contenu %></blockquote><% } %>
+                            </td>
+                            <td class="petit"><% j.Membres.slice(0, 4).forEach(id => { %><a class="lien" href="/dashboard/<%= guild.id %>/membre/<%= id %>"><%= nomDe(id) %></a><br><% }) %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <p class="petit">
+                <% if (page > 0) { %><a class="lien" href="<%= lien(page - 1) %>">← Plus récents</a><% } %>
+                <% if ((page + 1) * 100 < total) { %> <a class="lien" href="<%= lien(page + 1) %>">Plus anciens →</a><% } %>
+            </p>
+        <% } %>
+    </div>
+</main>
+</div>
+</body>
+</html>

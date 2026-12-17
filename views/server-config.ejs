@@ -1,0 +1,975 @@
+<%- include('partials/head', { titre: guild.name }) %>
+<%
+    const base = `/dashboard/${guild.id}`;
+    const suggestions = config.BlacklistSuggestions || [];
+    const locaux = blacklistPlayers.filter(p => p.isLocal).length;
+    const options = ticketConfig.Categories || [];
+    const date = (secondes) => new Date(secondes * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    const RAISONS = ['Freekill', 'Cheat', 'Comportement', 'Sanglier', 'Non-respect des règles', 'Killcave', 'Troll', 'Autre'];
+%>
+<%# Liste déroulante d'un salon, d'un rôle ou d'une catégorie, avec la valeur enregistrée présélectionnée. %>
+<% const choix = (name, items, prefixe, vide, valeur) => { %>
+    <select id="<%= name %>" name="<%= name %>">
+        <option value=""><%= vide %></option>
+        <% items.forEach(item => { %>
+            <option value="<%= item.id %>" <%= valeur === item.id ? 'selected' : '' %><% if (item.hexColor && item.hexColor !== '#000000') { %> data-couleur="<%= item.hexColor %>"<% } %>><%= prefixe %><%= item.name %></option>
+        <% }) %>
+    </select>
+<% } %>
+
+<% const optionsStyle = (valeur) => { Object.entries(styles).forEach(([style, nomStyle]) => { %><option value="<%= style %>" <%= valeur === style ? 'selected' : '' %>><%= nomStyle %></option><% }) } %>
+<% const choixId = (name, type, valeur, id) => { const items = { role: roles, forum: forums, categorie: categories, salon: textChannels }[type]; %>
+    <select <% if (id) { %>id="<%= id %>"<% } %> name="<%= name %>">
+        <option value=""><%= type === 'role' ? 'Aucun rôle' : type === 'forum' ? 'Choisir un forum' : type === 'salon' ? 'Aucun salon' : 'Aucune' %></option>
+        <% items.forEach(item => { %><option value="<%= item.id %>" <%= valeur === item.id ? 'selected' : '' %><% if (type === 'role' && item.hexColor !== '#000000') { %> data-couleur="<%= item.hexColor %>"<% } %>><%= type === 'role' ? '@' : type === 'salon' ? '# ' : '' %><%= item.name %></option><% }) %>
+    </select>
+<% } %>
+<% const ligneListe = (c, ligne) => { %>
+    <div class="ligne-liste">
+        <% Object.entries(c.colonnes).forEach(([col, cc]) => { const nom = `${c.nom}__${col}`; const v = ligne[col] ?? ''; %>
+            <% if (cc.type === 'cache') { %><input type="hidden" name="<%= nom %>" value="<%= v %>">
+            <% } else { %>
+                <label class="<%= cc.type === 'texte' ? 'large' : '' %>"><span><%= cc.label %></span>
+                    <% if (cc.type === 'texte') { %><textarea name="<%= nom %>" maxlength="<%= cc.max %>" rows="3"><%= v %></textarea>
+                    <% } else if (cc.type === 'ligne') { %><input type="text" name="<%= nom %>" maxlength="<%= cc.max %>" value="<%= v %>">
+                    <% } else if (cc.type === 'style') { %><select name="<%= nom %>"><% optionsStyle(v || 'Secondary') %></select>
+                    <% } else if (cc.type === 'nombre') { %><input type="number" name="<%= nom %>" min="<%= cc.min %>" max="<%= cc.max %>" value="<%= v %>">
+                    <% } else if (cc.type === 'choix') { %><select name="<%= nom %>"><% Object.entries(cc.options).forEach(([k, l]) => { %><option value="<%= k %>" <%= v === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+                    <% } else { %><% choixId(nom, cc.type, v) %><% } %>
+                </label>
+            <% } %>
+        <% }) %>
+        <div class="outils-ligne">
+            <button type="button" class="lien gris" data-monter>Monter</button>
+            <button type="button" class="lien danger" data-retirer>Retirer</button>
+        </div>
+    </div>
+<% } %>
+
+<% const blocMessage = (m) => { %>
+                <details class="question message-perso" id="message-<%= m.cle %>">
+                    <summary>
+                        <span class="resume">
+                            <strong><%= m.nom %></strong>
+                            <small><%= m.aide %></small>
+                        </span>
+                        <span class="etiquettes">
+                            <% if (m.panneau) { const s = m.salon && guild.channels.cache.get(m.salon); %><span class="etiquette <%= s ? 'ok' : '' %>"><%= s ? `# ${s.name}` : 'Pas publié' %></span><% } %>
+                            <span class="etiquette"><%= m.perso ? 'Modifié' : 'D\'origine' %></span>
+                        </span>
+                    </summary>
+                    <form class="bloc" action="<%= base %>/messages/<%= m.cle %>" method="POST" <% if (!m.reglage && m.champs.some(c => c.type === 'texte')) { %>data-apercu data-variables="<%= JSON.stringify(m.variables) %>"<% } %>>
+                        <% if (m.variables.length) { %><p class="gris petit">Variables, remplacées par le bot : <% m.variables.forEach(v => { %><code>{<%= v %>}</code> <% }) %></p><% } %>
+                        <div class="champs">
+                            <% m.champs.forEach(c => { const id = `${m.cle}-${c.nom}`; %>
+                                <% if (c.type === 'texte') { %>
+                                    <div class="large"><label for="<%= id %>"><%= c.label %></label><textarea data-md id="<%= id %>" name="<%= c.nom %>" maxlength="<%= c.max %>" rows="<%= Math.min(14, Math.max(3, String(c.valeur).split('\n').length + 1)) %>"><%= c.valeur %></textarea></div>
+                                <% } else if (c.type === 'ligne') { %>
+                                    <div class="large"><label for="<%= id %>"><%= c.label %></label><input id="<%= id %>" type="text" name="<%= c.nom %>" maxlength="<%= c.max %>" value="<%= c.valeur %>"></div>
+                                <% } else if (c.type === 'bouton') { %>
+                                    <div>
+                                        <label for="<%= id %>"><%= c.label %></label>
+                                        <input data-bouton id="<%= id %>" type="text" name="<%= c.nom %>" maxlength="<%= c.max %>" value="<%= c.valeur %>" required>
+                                        <select name="<%= c.nom %>Style" aria-label="Couleur : <%= c.label %>"><% optionsStyle(c.style) %></select>
+                                    </div>
+                                <% } else if (c.type === 'case') { %>
+                                    <div class="large"><input type="hidden" name="<%= c.nom %>__case" value="1"><label class="case"><input id="<%= id %>" type="checkbox" name="<%= c.nom %>" <%= c.valeur ? 'checked' : '' %>> <%= c.label %></label></div>
+                                <% } else if (c.type === 'nombre') { %>
+                                    <div><label for="<%= id %>"><%= c.label %></label><input id="<%= id %>" type="number" name="<%= c.nom %>" min="<%= c.min %>" max="<%= c.max %>" value="<%= c.valeur %>"></div>
+                                <% } else if (c.type === 'choix') { %>
+                                    <div><label for="<%= id %>"><%= c.label %></label><select id="<%= id %>" name="<%= c.nom %>"><% Object.entries(c.options).forEach(([k, l]) => { %><option value="<%= k %>" <%= c.valeur === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+                                <% } else if (c.type === 'liste') { %>
+                                    <fieldset class="large liste" data-max="<%= c.max %>">
+                                        <legend><%= c.label %> <span class="petit gris">(<%= c.max %> au plus)</span></legend>
+                                        <input type="hidden" name="<%= c.nom %>__present" value="1">
+                                        <div class="lignes-liste"><% c.valeur.forEach(ligne => ligneListe(c, ligne)) %></div>
+                                        <template><% ligneListe(c, {}) %></template>
+                                        <button type="button" class="btn-contour btn" data-ajouter><%= c.ajout %></button>
+                                    </fieldset>
+                                <% } else { %>
+                                    <div><label for="<%= id %>"><%= c.label %></label><% choixId(c.nom, c.type, c.valeur, id) %></div>
+                                <% } %>
+                            <% }) %>
+                            <% if (m.couleur) { %>
+                                <div><label for="<%= m.cle %>-couleur">Couleur de la barre</label><input id="<%= m.cle %>-couleur" type="color" name="couleur" value="<%= m.couleur %>"></div>
+                            <% } %>
+                            <% if (m.panneau) { %>
+                                <div>
+                                    <label for="<%= m.cle %>-salon"><%= m.libre ? 'Salon où le publier' : 'Salon du panneau' %></label>
+                                    <select id="<%= m.cle %>-salon" name="salon">
+                                        <option value="">Ne pas publier</option>
+                                        <% textChannels.forEach(c => { %><option value="<%= c.id %>" <%= m.salon === c.id ? 'selected' : '' %>># <%= c.name %></option><% }) %>
+                                    </select>
+                                </div>
+                            <% } %>
+                        </div>
+                        <% if (m.panneau) { %><p class="petit gris">Avec un salon choisi, le panneau déjà posté est mis à jour sur place ; s'il n'y en a pas, il est publié.</p><% } %>
+                        <div class="actions-message">
+                            <button class="btn" type="submit"><%= m.panneau ? 'Enregistrer et publier' : 'Enregistrer' %></button>
+                            <% if (m.perso) { %><button class="lien danger" type="submit" name="action" value="reset" formnovalidate data-confirmer="<%= m.reglage ? 'Remettre tous les réglages de ce bloc à leur valeur d\'origine ?' : 'Effacer ton texte et remettre celui d\'origine ?' %>"><%= m.reglage ? "Remettre les réglages d'origine" : "Remettre le texte d'origine" %></button><% } %>
+                        </div>
+                    </form>
+                    <% if (m.libre) { const lid = m.cle.slice('libre-'.length); %>
+                        <div class="gerer-libre">
+                            <form class="en-ligne" action="<%= base %>/publies/<%= lid %>/rename" method="POST">
+                                <input type="text" name="nom" maxlength="60" value="<%= m.nom %>" aria-label="Nom du message" required>
+                                <button class="btn btn-contour btn-petit" type="submit">Renommer</button>
+                            </form>
+                            <form action="<%= base %>/publies/<%= lid %>/delete" method="POST" data-confirmer="Supprimer « <%= m.nom %> » du site, et de Discord s'il a été publié ?">
+                                <button class="lien danger" type="submit">Supprimer ce message</button>
+                            </form>
+                        </div>
+                    <% } %>
+                </details>
+<% } %>
+
+<div class="tableau" data-serveur="<%= guild.id %>">
+    <%- include('partials/lateral', { admin: true, actif: '', compteurs: { blacklist: suggestions.length + pendingRequests.length } }) %>
+
+    <main class="contenu" data-sections>
+        <%- include('partials/flash') %>
+
+        <%
+            const nomSalon = (id) => { const c = id && guild.channels.cache.get(id); return c ? `# ${c.name}` : null; };
+            const nomRole = (id) => { const r = id && guild.roles.cache.get(id); return r ? `@${r.name}` : null; };
+            const panneaux = textes.filter(m => m.panneau);
+            const logs = [config.LogChannel, config.LogChannelPartie, config.LogBlackList, config.LogTicket].filter(nomSalon).length;
+            const attente = [
+                suggestions.length && [`${suggestions.length} proposition${suggestions.length > 1 ? 's' : ''} de blacklist à examiner`, '#blacklist', 'propositions'],
+                pendingRequests.length && [`${pendingRequests.length} demande${pendingRequests.length > 1 ? 's' : ''} de liaison de blacklist`, '#partenaires'],
+                !options.length && ['Aucune option de ticket : le menu des tickets ne peut pas s\'ouvrir', '#tickets']
+            ].filter(Boolean);
+            // [module, état, réglé ?, lien]
+            const MODULES = [
+                ['Journaux d\'activité', logs ? `${logs} salon${logs > 1 ? 's' : ''} de logs sur 4` : 'Aucun salon de logs', logs > 0, '#general'],
+                ['Bienvenue et départs', [nomSalon(config.WelcomeChannel) && `Arrivées dans ${nomSalon(config.WelcomeChannel)}`, nomSalon(config.LeaveChannel) && `départs dans ${nomSalon(config.LeaveChannel)}`].filter(Boolean).join(', ') || 'Désactivés', Boolean(nomSalon(config.WelcomeChannel)), '#general'],
+                ['Rôle des nouveaux membres', nomRole(config.RoleMembre) || 'Aucun', Boolean(nomRole(config.RoleMembre)), '#general'],
+                ['Sanctions', `${apercu.sanctionsActives} en cours`, true, `${base}/sanctions`],
+                ['Blacklist', `${locaux} joueur${locaux > 1 ? 's' : ''} sur ta liste, ${partnerServers.length} serveur${partnerServers.length > 1 ? 's' : ''} partenaire${partnerServers.length > 1 ? 's' : ''}`, true, '#blacklist'],
+                ['Tickets', options.length ? `${options.length} option${options.length > 1 ? 's' : ''} dans le menu` : 'Aucune option', options.length > 0, '#tickets'],
+                ['Parties UHC', `${apercu.partiesAVenir} à venir, ${uhcSchedules.length} création${uhcSchedules.length > 1 ? 's' : ''} programmée${uhcSchedules.length > 1 ? 's' : ''}`, true, '#parties'],
+                ...(twitch.actif ? [['Twitch', twitch.chaine?.BroadcasterId ? `Chaîne ${twitch.chaine.Nom || twitch.chaine.Login} reliée` : 'Aucune chaîne reliée', Boolean(twitch.chaine?.BroadcasterId), '#twitch']] : [])
+            ];
+        %>
+        <section id="apercu">
+            <div class="entete">
+                <div>
+                    <h2><%= guild.name %></h2>
+                    <p class="gris">Ce qui est en place sur le serveur, et ce qui attend ton attention.</p>
+                </div>
+            </div>
+
+            <div class="tuiles-stats">
+                <a class="tuile-stat" href="<%= base %>/membres"><span>Membres</span><strong><%= guild.memberCount.toLocaleString('fr-FR') %></strong><small>Voir le classement</small></a>
+                <a class="tuile-stat" href="<%= base %>/sanctions"><span>Sanctions en cours</span><strong><%= apercu.sanctionsActives %></strong><small>Mutes et bans actifs</small></a>
+                <a class="tuile-stat" href="#blacklist"><span>Blacklist</span><strong><%= locaux %></strong><small><%= partnerServers.length %> serveur<%= partnerServers.length > 1 ? 's' : '' %> partenaire<%= partnerServers.length > 1 ? 's' : '' %></small></a>
+                <a class="tuile-stat" href="#parties"><span>Parties à venir</span><strong><%= apercu.partiesAVenir %></strong><small><%= uhcSchedules.length %> création<%= uhcSchedules.length > 1 ? 's' : '' %> programmée<%= uhcSchedules.length > 1 ? 's' : '' %></small></a>
+            </div>
+
+            <% if (permissionsManquantes.length) { %>
+                <div class="sous-bloc alerte-permissions">
+                    <h3>Il manque <%= permissionsManquantes.length %> permission<%= permissionsManquantes.length > 1 ? 's' : '' %> au bot</h3>
+                    <p class="gris">Sans elles, certaines fonctions échouent sur ton serveur. Le plus simple : réautoriser le bot, Discord ajoute alors les permissions à son rôle. Tu peux aussi les cocher à la main dans Paramètres du serveur, Rôles, XenBot.</p>
+                    <div class="lignes">
+                        <% permissionsManquantes.forEach(p => { %>
+                            <div><span class="etat attention" aria-hidden="true"></span><span class="cle"><%= p.nom %></span><span class="valeur gris"><%= p.usage %></span></div>
+                        <% }) %>
+                    </div>
+                    <p><a class="btn btn-accent" href="<%= lienInvitation %>&guild_id=<%= guild.id %>&disable_guild_select=true" target="_blank" rel="noopener">Réautoriser le bot</a></p>
+                </div>
+            <% } %>
+
+            <div class="sous-bloc">
+                <h3>À traiter</h3>
+                <% if (!attente.length) { %>
+                    <p class="tout-va-bien"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Rien en attente : tout est à jour.</p>
+                <% } else { %>
+                    <div class="lignes">
+                        <% attente.forEach(([texte, lien, filtre]) => { %>
+                            <div><span class="etat attention" aria-hidden="true"></span><span class="valeur"><%= texte %></span><a class="fin lien" href="<%= lien %>" <% if (filtre) { %>data-ouvrir-filtre="<%= filtre %>"<% } %>>Ouvrir</a></div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="sous-bloc">
+                <h3>Modules</h3>
+                <div class="grille-modules">
+                    <% MODULES.forEach(([nom, etat, regle, lien]) => { %>
+                        <a class="module" href="<%= lien %>">
+                            <span class="statut <%= regle ? 'ok' : '' %>"><%= regle ? 'En place' : 'À régler' %></span>
+                            <strong><%= nom %></strong>
+                            <span class="gris"><%= etat %></span>
+                        </a>
+                    <% }) %>
+                </div>
+            </div>
+
+            <div class="sous-bloc">
+                <h3>Panneaux</h3>
+                <p class="gris">Les messages à boutons que le bot poste une fois puis met à jour sur place.</p>
+                <div class="lignes">
+                    <% panneaux.forEach(m => { %>
+                        <div><span class="etat <%= nomSalon(m.salon) ? 'ok' : '' %>" aria-hidden="true"></span><span class="cle"><%= m.contexte ? `Tickets : ${m.contexte}` : m.nom.replace(/^Panneau (du |des )?/, '').replace(/^./, c => c.toUpperCase()) %></span><span class="valeur gris"><%= nomSalon(m.salon) ? `Publié dans ${nomSalon(m.salon)}` : 'Pas publié' %></span><a class="fin lien" href="#message-<%= m.cle %>"><%= nomSalon(m.salon) ? 'Modifier' : 'Publier' %></a></div>
+                    <% }) %>
+                </div>
+            </div>
+        </section>
+
+        <section id="general">
+            <div class="entete">
+                <div>
+                    <h2>Salons et rôles</h2>
+                    <p class="gris">Où le bot écrit ses journaux et ses messages d'accueil, et les rôles qu'il donne.</p>
+                </div>
+            </div>
+            <form class="bloc" action="<%= base %>/save" method="POST">
+                <div class="sous-bloc" >
+                    <h3>Logs</h3>
+                    <div class="champs">
+                        <div><label for="LogChannel">Activité générale</label><% choix('LogChannel', textChannels, '# ', 'Désactivé', config.LogChannel) %></div>
+                        <div><label for="LogChannelPartie">Parties</label><% choix('LogChannelPartie', textChannels, '# ', 'Désactivé', config.LogChannelPartie) %></div>
+                        <div><label for="LogBlackList">Blacklist</label><% choix('LogBlackList', textChannels, '# ', 'Désactivé', config.LogBlackList) %></div>
+                        <div><label for="LogTicket">Tickets</label><% choix('LogTicket', textChannels, '# ', 'Désactivé', config.LogTicket) %></div>
+                    </div>
+                </div>
+                <div class="sous-bloc" >
+                    <h3>Salons</h3>
+                    <div class="champs">
+                        <div><label for="WelcomeChannel">Bienvenue</label><% choix('WelcomeChannel', textChannels, '# ', 'Désactivé', config.WelcomeChannel) %></div>
+                        <div><label for="LeaveChannel">Départs</label><% choix('LeaveChannel', textChannels, '# ', 'Désactivé', config.LeaveChannel) %></div>
+                        <div><label for="SuggestionChannel">Suggestions</label><% choix('SuggestionChannel', textChannels, '# ', 'Désactivé', config.SuggestionChannel) %></div>
+                    </div>
+                </div>
+                <div class="sous-bloc" >
+                    <h3>Rôles et salons vocaux</h3>
+                    <div class="champs">
+                        <div><label for="RoleMembre">Rôle membre</label><% choix('RoleMembre', roles, '@', 'Aucun', config.RoleMembre) %></div>
+                        <div><label for="RoleVerifie">Rôle vérifié (captcha)</label><% choix('RoleVerifie', roles, '@', 'Aucun', config.RoleVerifie) %></div>
+                        <div><label for="VocalChannelId">Salon vocal qui crée les salons personnels</label><% choix('VocalChannelId', voiceChannels, '', 'Désactivé', config.VocalChannelId) %></div>
+                        <div><label for="VocalCategoryId">Catégorie des salons personnels</label><% choix('VocalCategoryId', categories, '', 'Aucune', config.VocalCategoryId) %></div>
+                    </div>
+                </div>
+                <button class="btn" type="submit">Enregistrer</button>
+            </form>
+        </section>
+
+        <section id="publies">
+            <% const publies = textes.filter(m => m.libre); %>
+            <div class="entete">
+                <div>
+                    <h2>Messages publiés</h2>
+                    <p class="gris">Tes propres messages, publiés par le bot : annonces, présentation du serveur, règles, liens, boutons pour prendre un rôle. Écris-le, choisis un salon et publie-le ; chaque enregistrement le modifie ensuite sur place, sans le reposter.</p>
+                </div>
+            </div>
+            <form class="nouveau-systeme" action="<%= base %>/publies/add" method="POST">
+                <div>
+                    <label for="nouveau-publie">Nouveau message</label>
+                    <p class="gris petit">Le nom ne sert qu'à le retrouver ici. <%= publies.length %> sur 50.</p>
+                </div>
+                <div class="en-ligne">
+                    <input id="nouveau-publie" type="text" name="nom" maxlength="60" placeholder="Présentation du serveur" required>
+                    <button class="btn btn-accent" type="submit">Créer</button>
+                </div>
+            </form>
+            <% if (!publies.length) { %><p class="vide">Aucun message pour l'instant. Crée le premier ci-dessus.</p><% } %>
+            <% publies.forEach(blocMessage) %>
+        </section>
+
+        <section id="commandes">
+            <div class="entete">
+                <div>
+                    <h2>Commandes</h2>
+                    <p class="gris">Tes propres commandes : un membre tape <code>!ip</code>, <code>!boutique</code> ou <code>!vote</code> et le bot répond ce que tu as écrit. 100 commandes au plus.</p>
+                </div>
+            </div>
+            <% textes.filter(m => m.groupe === 'commandes').forEach(blocMessage) %>
+        </section>
+
+        <section id="profil">
+            <% const moi = guild.members.me; %>
+            <div class="entete">
+                <div>
+                    <h2>Profil du bot</h2>
+                    <p class="gris">Le nom, l'avatar, la bannière et la bio que le bot affiche sur ton serveur, et seulement sur le tien. Les membres le voient comme le bot de ton serveur.</p>
+                </div>
+            </div>
+            <div class="profil-actuel">
+                <img src="<%= moi.displayAvatarURL({ size: 128 }) %>" alt="" width="64" height="64">
+                <div><strong><%= moi.displayName %></strong><span class="gris petit"><%= moi.nickname ? 'Pseudo propre à ton serveur' : 'Nom d\'origine du bot' %><%= moi.avatar ? ', avatar propre à ton serveur' : '' %></span></div>
+            </div>
+            <form class="bloc" action="<%= base %>/profil-bot" method="POST">
+                <div class="sous-bloc">
+                    <h3>Nom et bio</h3>
+                    <div class="champs">
+                        <div><label for="profil-pseudo">Pseudo sur ton serveur</label><input id="profil-pseudo" type="text" name="pseudo" maxlength="32" value="<%= moi.nickname || '' %>" placeholder="<%= moi.user.username %>"><p class="aide">Vide = nom d'origine.</p></div>
+                        <div class="large"><label for="profil-bio">Bio (« À propos de moi »)</label><textarea id="profil-bio" name="bio" maxlength="190" rows="3" placeholder="Laisse vide pour ne pas la changer"></textarea>
+                            <label class="case"><input type="checkbox" name="bioRetirer"> Retirer la bio propre à ton serveur</label></div>
+                    </div>
+                </div>
+                <div class="sous-bloc">
+                    <h3>Images</h3>
+                    <p class="gris">Un lien https:// vers un PNG, un JPG ou un GIF (10 Mo au plus). Astuce : envoie l'image dans un salon Discord, puis copie le lien de l'image. Un champ vide ne change rien.</p>
+                    <div class="champs">
+                        <div><label for="profil-avatar">Avatar</label><input id="profil-avatar" type="url" name="avatar" placeholder="https://…"><label class="case"><input type="checkbox" name="avatarRetirer"> Revenir à l'avatar d'origine</label></div>
+                        <div><label for="profil-banniere">Bannière</label><input id="profil-banniere" type="url" name="banniere" placeholder="https://…"><label class="case"><input type="checkbox" name="banniereRetirer"> Retirer la bannière</label></div>
+                    </div>
+                </div>
+                <div class="actions-message">
+                    <button class="btn" type="submit">Enregistrer</button>
+                    <button class="lien danger" type="submit" name="action" value="reset" formnovalidate data-confirmer="Remettre le nom, l'avatar, la bannière et la bio d'origine du bot sur ton serveur ?">Remettre le profil d'origine</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="moderation">
+            <div class="entete">
+                <div>
+                    <h2>Modération</h2>
+                    <p class="gris">Sanctions (/warn, /mute, /kick, /ban, /note), casier des membres et journaux du serveur.</p>
+                </div>
+                <div class="actions-entete"><a class="btn" href="<%= base %>/sanctions">Sanctions</a> <a class="btn btn-contour" href="<%= base %>/journaux">Journaux</a></div>
+            </div>
+            <% textes.filter(m => m.groupe === 'moderation').forEach(blocMessage) %>
+            <details class="question message-perso" id="informer">
+                <summary><span>Informer tes membres (obligatoire)</span></summary>
+                <div class="bloc">
+                    <p class="gris">La loi impose de prévenir tes membres de ce que le serveur enregistre, surtout si les journaux gardent le texte des messages supprimés. Copie ce texte dans ton règlement ou ton salon d'accueil. C'est ta responsabilité d'administrateur (<a class="lien" href="/sous-traitance">accord de traitement</a>).</p>
+                    <textarea readonly rows="7" aria-label="Texte d'information à copier">**Données et modération**
+Ce serveur utilise XenBot. Pour la sécurité de la communauté, le staff peut consulter un journal des événements du serveur : messages supprimés ou modifiés (leur texte est gardé 30 jours au plus), arrivées et départs, rôles, salons vocaux, ainsi que l'historique des sanctions (3 ans). Ces informations ne sont visibles que par le staff de ce serveur, jamais par un autre serveur.
+Détail et durées : <%= origine %>/privacy · Tes données : <%= origine %>/mes-donnees · Une question ou une contestation : ouvre un ticket.</textarea>
+                </div>
+            </details>
+        </section>
+
+        <section id="niveaux">
+            <div class="entete">
+                <div>
+                    <h2>Niveaux</h2>
+                    <p class="gris">XP, récompenses et classement du serveur (/niveau, /top). Les rôles de récompense doivent être sous celui de XenBot.</p>
+                </div>
+                <a class="btn" href="<%= base %>/membres">Voir le classement</a>
+            </div>
+            <% textes.filter(m => m.groupe === 'niveaux').forEach(blocMessage) %>
+        </section>
+
+        <section id="twitch">
+            <div class="entete">
+                <div>
+                    <h2>Twitch</h2>
+                    <% if (!twitch.actif) { %>
+                        <p class="gris">Le module Twitch n'est pas encore activé sur ce bot.</p>
+                    <% } else if (twitch.chaine && twitch.chaine.BroadcasterId) { %>
+                        <p class="gris">Chaîne reliée : <a class="lien" href="https://twitch.tv/<%= twitch.chaine.Login %>"><%= twitch.chaine.Nom || twitch.chaine.Login %></a><% if (twitch.chaine.Live && twitch.chaine.Live.StreamId && !twitch.chaine.Live.FinLe) { %>, en live<% } %>. Annonces de live, commandes et modération du chat.</p>
+                    <% } else { %>
+                        <p class="gris">Relie ta chaîne pour annoncer tes lives ici et ajouter le bot à ton chat. Connecte-toi avec le compte Twitch de la chaîne : XenBot ne garde pas ton jeton, il nomme son compte bot modérateur et s'abonne aux événements de la chaîne.</p>
+                    <% } %>
+                </div>
+                <% if (twitch.actif) { %>
+                    <div class="actions-entete">
+                        <a class="btn" href="/twitch/relier/<%= guild.id %>"><%= twitch.chaine && twitch.chaine.BroadcasterId ? 'Relier de nouveau' : 'Relier ma chaîne Twitch' %></a>
+                        <% if (twitch.chaine && twitch.chaine.BroadcasterId) { %>
+                            <form method="post" action="/twitch/delier/<%= guild.id %>" data-confirmer="Délier la chaîne Twitch de ce serveur ?"><button class="btn btn-contour" type="submit">Délier</button></form>
+                        <% } %>
+                    </div>
+                <% } %>
+            </div>
+            <% if (twitch.actif) textes.filter(m => m.groupe === 'twitch').forEach(blocMessage) %>
+        </section>
+
+        <section id="parties">
+            <div class="entete">
+                <div>
+                    <h2>Parties</h2>
+                    <p class="gris">Crée la catégorie, le salon, le panneau de modération et l'annonce, comme <span class="mono">/creer-une-partie</span>.</p>
+                </div>
+            </div>
+            <% const regParties = textes.find(m => m.cle === 'partiesReglages'); const profilsUHC = regParties?.champs.find(c => c.nom === 'profils')?.valeur || []; %>
+            <form class="bloc" action="<%= base %>/uhc/schedule" method="POST">
+                <div class="champs">
+                    <% if (profilsUHC.length) { %>
+                        <div class="large">
+                            <label for="uhcProfil">Pré-remplir avec un profil (facultatif)</label>
+                            <select id="uhcProfil" name="uhcProfil">
+                                <option value="">Aucun profil</option>
+                                <% profilsUHC.forEach(pr => { %>
+                                    <option value="<%= pr.nom %>" data-profil="<%= JSON.stringify(pr) %>"><%= pr.nom %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                    <% } %>
+                    <p class="groupe-champs large">La partie</p>
+                    <div><label for="uhcMode">Mode de jeu</label><input id="uhcMode" type="text" name="uhcMode" placeholder="Loup-Garou UHC" required></div>
+                    <div><label for="uhcType">Type</label><input id="uhcType" type="text" name="uhcType" placeholder="FFA, To2…" required></div>
+                    <div data-quand="now date"><label for="uhcJour">Jour de la partie</label><input id="uhcJour" type="date" name="uhcJour"></div>
+                    <div><label for="uhcHeure">Heure de la partie (Paris)</label><input id="uhcHeure" type="time" name="uhcHeure" value="21:00" required></div>
+                    <p class="groupe-champs large">Inscriptions</p>
+                    <div><label for="uhcSlots">Places</label><input id="uhcSlots" type="number" name="uhcSlots" min="1" max="500" placeholder="30" required></div>
+                    <div>
+                        <label for="uhcAdmission">Admission des joueurs</label>
+                        <select id="uhcAdmission" name="uhcAdmission">
+                            <option value="tirage" selected>Tirage au sort</option>
+                            <option value="file">File d'attente (premier arrivé)</option>
+                            <option value="manuel">Sélection manuelle</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="uhcTirage">Tirage / clôture de la file</label>
+                        <select id="uhcTirage" name="uhcTirage">
+                            <option value="15">15 min avant la partie</option>
+                            <option value="30">30 min avant</option>
+                            <option value="60" selected>1 h avant</option>
+                            <option value="120">2 h avant</option>
+                            <option value="0">À la main (/tirage-uhc)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="uhcRoleAcces">Rôle qui peut s'inscrire</label>
+                        <select id="uhcRoleAcces" name="uhcRoleAcces" required>
+                            <option value="" disabled selected>Choisir un rôle</option>
+                            <% roles.forEach(r => { %><option value="<%= r.id %>">@<%= r.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <p class="groupe-champs large">Présentation</p>
+                    <div><label for="uhcCohost">Co-host (facultatif)</label><input id="uhcCohost" type="text" name="uhcCohost"></div>
+                    <div>
+                        <label for="uhcPositionCategory">Placer la catégorie</label>
+                        <select id="uhcPositionCategory" name="uhcPositionCategory">
+                            <option value="">Selon le réglage « Où créer la catégorie » (Règles des parties)</option>
+                            <option value="top">Tout en haut du serveur</option>
+                            <% categories.forEach(c => { %><option value="<%= c.id %>">Sous « <%= c.name %> »</option><% }) %>
+                        </select>
+                    </div>
+                    <div><label for="uhcVideo">Vidéo du mode (facultatif)</label><input id="uhcVideo" type="url" name="uhcVideo" placeholder="https://"></div>
+                    <div><label for="uhcDoc">Document du mode (facultatif)</label><input id="uhcDoc" type="url" name="uhcDoc" placeholder="https://"></div>
+                    <div class="large">
+                        <label for="scheduleType">Quand créer la catégorie et l'annonce</label>
+                        <select id="scheduleType" name="scheduleType" required>
+                            <option value="now" selected>Maintenant</option>
+                            <option value="date">Une fois, à une date donnée</option>
+                            <option value="cron">Chaque semaine</option>
+                        </select>
+                    </div>
+                    <div data-quand="date" hidden><label for="scheduleDate">Jour de création</label><input id="scheduleDate" type="date" name="scheduleDate"></div>
+                    <div data-quand="date" hidden><label for="scheduleTime">Heure de création</label><input id="scheduleTime" type="time" name="scheduleTime"></div>
+                    <div data-quand="cron" hidden>
+                        <label for="cronDay">Jour de la semaine</label>
+                        <select id="cronDay" name="cronDay">
+                            <% ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'].forEach((jour, i) => { %>
+                                <option value="<%= i %>" <%= i === 6 ? 'selected' : '' %>><%= jour %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div data-quand="cron" hidden><label for="cronTime">Heure de création</label><input id="cronTime" type="time" name="cronTime"></div>
+                    <p class="gris large" data-quand="cron" hidden>Chaque semaine, la partie a lieu le jour de sa création à l'heure choisie plus haut (le lendemain si cette heure est déjà passée).</p>
+                </div>
+                <button class="btn btn-accent" type="submit" id="creer-partie">Créer la partie</button>
+            </form>
+
+            <div class="sous-bloc">
+                <h3>Créations programmées</h3>
+                <% if (!uhcSchedules.length) { %>
+                    <p class="vide">Aucune création programmée.</p>
+                <% } else { %>
+                    <div class="lignes">
+                        <% uhcSchedules.forEach(schedule => { %>
+                            <div>
+                                <span class="cle"><%= schedule.Mode %></span>
+                                <span class="valeur"><%= schedule.Type %> · <%= schedule.Slots %> places · <%= schedule.Admission === 'file' ? 'File d\'attente' : schedule.Admission === 'manuel' ? 'Sélection manuelle' : 'Tirage' %> · <%= schedule.DisplayTime %></span>
+                                <form class="fin" action="<%= base %>/uhc/delete/<%= schedule._id %>" method="POST" data-confirmer="Annuler la création programmée de <%= schedule.Mode %> ?">
+                                    <button class="lien danger" type="submit">Annuler</button>
+                                </form>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="sous-bloc">
+                <h3>Règles, priorités, modes et profils</h3>
+                <% textes.filter(m => m.groupe === 'parties').forEach(blocMessage) %>
+            </div>
+
+            <div class="sous-bloc">
+                <h3>Whitelist automatique (plugin XenAutoWL)</h3>
+                <p class="gris">Permet à n'importe quel serveur Minecraft Spigot/Paper (1.8+) de récupérer automatiquement la liste des joueurs retenus et de remonter les joueurs connectés en temps réel.</p>
+                <% if (nouvelleCleApi) { %>
+                    <div class="flash">
+                        <strong>Nouvelle clé API générée</strong> (copie-la maintenant dans <span class="mono">plugins/XenAutoWL/config.yml</span>, elle ne sera plus affichée) :<br>
+                        <code class="mono"><%= nouvelleCleApi %></code>
+                    </div>
+                <% } %>
+                <div class="lignes">
+                    <div>
+                        <span class="cle">Clé API du serveur</span>
+                        <span class="valeur mono"><%= config.ApiKeyPreview ? config.ApiKeyPreview : 'Aucune clé active' %></span>
+                        <div class="fin">
+                            <form action="<%= base %>/apikey/generate" method="POST" <% if (config.ApiKeyPreview) { %>data-confirmer="L'ancienne clé cessera de marcher tout de suite. Générer une nouvelle clé ?"<% } %>>
+                                <button class="btn btn-petit" type="submit"><%= config.ApiKeyPreview ? 'Régénérer' : 'Générer une clé API' %></button>
+                            </form>
+                            <% if (config.ApiKeyPreview) { %>
+                                <form action="<%= base %>/apikey/revoke" method="POST" data-confirmer="Le plugin XenAutoWL de ton serveur Minecraft ne pourra plus se connecter. Révoquer la clé ?">
+                                    <button class="lien danger" type="submit">Révoquer</button>
+                                </form>
+                            <% } %>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="cle">Plugin Minecraft</span>
+                        <span class="valeur">Dépose <span class="mono">xenautowl.jar</span> dans <span class="mono">plugins/</span>, renseigne ta clé, puis tape <span class="mono">/wl setup &lt;code&gt;</span> (le code est affiché dans <span class="mono">#moderation</span>).</span>
+                        <div class="fin"><a class="btn btn-contour btn-petit" href="/assets/downloads/xenautowl.jar">Télécharger xenautowl.jar</a></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="blacklist">
+            <%
+                const partenaires = blacklistPlayers.length - locaux;
+                const parRaison = {};
+                blacklistPlayers.forEach(p => { parRaison[p.mainReason] = (parRaison[p.mainReason] || 0) + 1; });
+                const raisonsVues = Object.entries(parRaison).sort((a, b) => b[1] - a[1]);
+                const sources = [...new Map(blacklistPlayers.filter(p => !p.isLocal).map(p => [p.sourceServerId, p.sourceServerName])).entries()];
+            %>
+            <div class="entete">
+                <div>
+                    <h2>Blacklist</h2>
+                    <p class="gris"><strong class="encre"><%= locaux %></strong> joueur<%= locaux > 1 ? 's' : '' %> sur ta liste<% if (partenaires) { %>, <strong class="encre"><%= partenaires %></strong> venant de <%= sources.length %> serveur<%= sources.length > 1 ? 's' : '' %> partenaire<%= sources.length > 1 ? 's' : '' %><% } %>. Un joueur de la liste est refusé à l'inscription de tes parties, et en jeu chez les hosts reliés.</p>
+                </div>
+                <button type="button" class="btn btn-accent" data-ouvrir-ajout>Ajouter un joueur</button>
+            </div>
+
+            <div class="sous-bloc ajout-bl" id="ajouter-joueur" hidden>
+                <h3>Ajouter un joueur à ta blacklist</h3>
+                <form class="bloc" action="<%= base %>/blacklist/add" method="POST">
+                    <div class="champs">
+                        <div><label for="blMinecraft">Pseudo Minecraft</label><input id="blMinecraft" type="text" name="blMinecraft" maxlength="16" pattern="[A-Za-z0-9_]{2,16}" title="2 à 16 lettres, chiffres ou _" autocomplete="off" spellcheck="false" required></div>
+                        <div>
+                            <label for="blReason">Raison</label>
+                            <select id="blReason" name="blReason" required>
+                                <% RAISONS.forEach(raison => { %><option><%= raison %></option><% }) %>
+                            </select>
+                        </div>
+                        <div class="large"><label for="blDetails">Détail (facultatif)</label><input id="blDetails" type="text" name="blDetails" maxlength="200" placeholder="A tué son mate en début de partie, preuve dans #preuves"></div>
+                        <div>
+                            <label for="blDiscord">ID Discord (facultatif)</label>
+                            <input id="blDiscord" type="text" name="blDiscord" inputmode="numeric" pattern="\d{17,20}" placeholder="123456789012345678">
+                            <p class="aide">Si le compte est connu, le joueur est prévenu en message privé (obligation légale).</p>
+                        </div>
+                    </div>
+                    <div class="actions-message">
+                        <button class="btn" type="submit">Ajouter à la blacklist</button>
+                        <button class="lien gris" type="button" data-fermer-ajout>Fermer</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="filtres-bl" role="search">
+                <div class="onglets" role="group" aria-label="Origine">
+                    <button type="button" data-filtre="tout" aria-pressed="true">Tout <span class="nb"><%= blacklistPlayers.length %></span></button>
+                    <button type="button" data-filtre="local" aria-pressed="false">Ta liste <span class="nb"><%= locaux %></span></button>
+                    <button type="button" data-filtre="partenaire" aria-pressed="false">Partenaires <span class="nb"><%= partenaires %></span></button>
+                    <button type="button" data-filtre="propositions" aria-pressed="false">Propositions <span class="nb <%= suggestions.length ? 'attente' : '' %>"><%= suggestions.length %></span></button>
+                </div>
+                <div class="barre-filtres">
+                    <input type="search" id="recherche-bl" placeholder="Pseudo, raison, détail, ID Discord ou UUID" aria-label="Chercher dans la blacklist" autocomplete="off" spellcheck="false">
+                    <select id="raison-bl" aria-label="Raison">
+                        <option value="">Toutes les raisons</option>
+                        <% raisonsVues.forEach(([raison, n]) => { %><option value="<%= raison %>"><%= raison %> (<%= n %>)</option><% }) %>
+                    </select>
+                    <% if (sources.length) { %>
+                        <select id="source-bl" aria-label="Serveur d'origine">
+                            <option value="">Tous les serveurs</option>
+                            <option value="<%= guild.id %>"><%= guild.name %> (toi)</option>
+                            <% sources.forEach(([id, nom]) => { %><option value="<%= id %>"><%= nom %></option><% }) %>
+                        </select>
+                    <% } %>
+                    <select id="periode-bl" aria-label="Ajoutés depuis">
+                        <option value="">Depuis toujours</option>
+                        <option value="7">7 derniers jours</option>
+                        <option value="30">30 derniers jours</option>
+                        <option value="365">Dernière année</option>
+                    </select>
+                    <select id="tri-bl" aria-label="Trier">
+                        <option value="recent">Plus récents d'abord</option>
+                        <option value="ancien">Plus anciens d'abord</option>
+                        <option value="pseudo">Pseudo, de A à Z</option>
+                        <option value="raison">Par raison</option>
+                    </select>
+                    <label class="case petit"><input type="checkbox" id="discord-bl"> Compte Discord connu</label>
+                </div>
+                <div class="resultat-bl">
+                    <p class="petit gris" id="compte-bl" aria-live="polite"></p>
+                    <div class="fin">
+                        <button type="button" class="lien gris petit" id="reinit-bl" hidden>Effacer les filtres</button>
+                        <button type="button" class="lien petit" id="export-bl">Exporter la sélection (CSV)</button>
+                    </div>
+                </div>
+
+            <div class="liste-bl" id="liste-bl">
+                <% blacklistPlayers.forEach(player => { const discords = player.discords || []; %>
+                    <details class="joueur-bl" data-origine="<%= player.isLocal ? 'local' : 'partenaire' %>" data-raison="<%= player.mainReason %>" data-source="<%= player.sourceServerId %>" data-date="<%= player.date %>" data-pseudo="<%= player.minecraft.toLowerCase() %>" data-discord="<%= discords.length ? 1 : 0 %>"
+                        data-csv="<%= JSON.stringify([player.minecraft, player.uuid || '', player.mainReason, player.note || '', discords.join(' '), player.isLocal ? guild.name : player.sourceServerName, player.authorTag, new Date(player.date * 1000).toISOString().slice(0, 10)]) %>">
+                        <summary>
+                            <img class="tete" src="<%= tete(player.minecraft, player.uuid, 64) %>" alt="" loading="lazy" width="36" height="36">
+                            <span class="identite">
+                                <strong class="pseudo"><%= player.minecraft %></strong>
+                                <small><%= player.isLocal ? `Ajouté par ${player.authorTag}` : `Partenaire · ${player.sourceServerName}` %> · <time datetime="<%= new Date(player.date * 1000).toISOString() %>"><%= date(player.date) %></time></small>
+                            </span>
+                            <span class="motif">
+                                <span class="raison"><%= player.mainReason %></span>
+                                <% if (player.note) { %><span class="detail-bl"><%= player.note %></span><% } %>
+                            </span>
+                            <span class="marques">
+                                <% if (discords.length) { %><span class="etiquette" title="Comptes Discord connus"><%= discords.length %> Discord</span><% } %>
+                                <% if (!player.isLocal) { %><span class="etiquette">Partenaire</span><% } %>
+                            </span>
+                        </summary>
+                        <div class="fiche-bl">
+                            <dl>
+                                <div><dt>Pseudo</dt><dd><span class="mono"><%= player.minecraft %></span> <button type="button" class="copier" data-copier="<%= player.minecraft %>">Copier</button></dd></div>
+                                <div><dt>UUID</dt><dd><% if (player.uuid) { %><span class="mono"><%= player.uuid %></span> <button type="button" class="copier" data-copier="<%= player.uuid %>">Copier</button><% } else if (player.uuid === null) { %>Pseudo inconnu de Mojang<% } else { %>Recherche en cours chez Mojang<% } %></dd></div>
+                                <div><dt>Discord</dt><dd><% if (discords.length) { discords.forEach(d => { %><span class="mono"><%= d %></span> <button type="button" class="copier" data-copier="<%= d %>">Copier</button><br><% }) } else { %>Aucun compte connu<% } %></dd></div>
+                                <div><dt>Raison</dt><dd><%= player.mainReason %><% if (player.note) { %>. <%= player.note %><% } %></dd></div>
+                                <div><dt>Ajouté</dt><dd>le <%= date(player.date) %> par <%= player.authorTag %><%= player.isLocal ? '' : `, sur ${player.sourceServerName}` %></dd></div>
+                            </dl>
+                            <div class="actions-fiche">
+                                <a class="lien" href="https://namemc.com/profile/<%= encodeURIComponent(player.uuid || player.minecraft) %>" target="_blank" rel="noopener">Voir sur NameMC</a>
+                                <% if (player.isLocal) { %>
+                                    <form action="<%= base %>/blacklist/remove" method="POST" data-confirmer="Retirer <%= player.minecraft %> de ta blacklist ?">
+                                        <input type="hidden" name="playerMc" value="<%= player.minecraft %>">
+                                        <button class="lien danger" type="submit">Retirer de ta blacklist</button>
+                                    </form>
+                                <% } else { %>
+                                    <form action="<%= base %>/blacklist/add" method="POST" data-confirmer="Ajouter <%= player.minecraft %> à ta propre blacklist, avec la même raison ?">
+                                        <input type="hidden" name="blMinecraft" value="<%= player.minecraft %>">
+                                        <input type="hidden" name="blDiscord" value="<%= discords[0] || '' %>">
+                                        <input type="hidden" name="blReason" value="<%= player.mainReason %>">
+                                        <input type="hidden" name="blDetails" value="<%= player.note || '' %>">
+                                        <button class="btn btn-petit btn-contour" type="submit">Ajouter aussi à ta liste</button>
+                                    </form>
+                                    <p class="petit gris">L'entrée appartient à <%= player.sourceServerName %> : seul ce serveur peut la retirer.</p>
+                                <% } %>
+                            </div>
+                        </div>
+                    </details>
+                <% }) %>
+                <% suggestions.forEach(sugg => { %>
+                    <div class="joueur-bl proposition" data-origine="propositions" data-raison="<%= sugg.RaisonPrincipale %>" data-source="" data-date="<%= sugg.DateProposition || 0 %>" data-pseudo="<%= String(sugg.PseudoMinecraft).toLowerCase() %>" data-discord="0" hidden
+                        data-csv="<%= JSON.stringify([sugg.PseudoMinecraft, '', sugg.RaisonPrincipale, sugg.Note || '', '', 'Proposition', sugg.ProposeParTag, sugg.DateProposition ? new Date(sugg.DateProposition * 1000).toISOString().slice(0, 10) : '']) %>">
+                        <div class="summary">
+                            <img class="tete" src="<%= tete(sugg.PseudoMinecraft, null, 64) %>" alt="" loading="lazy" width="36" height="36">
+                            <span class="identite">
+                                <strong class="pseudo"><%= sugg.PseudoMinecraft %></strong>
+                                <small>Proposé par <%= sugg.ProposeParTag %><% if (sugg.DateProposition) { %> · <%= date(sugg.DateProposition) %><% } %></small>
+                            </span>
+                            <span class="motif">
+                                <span class="raison"><%= sugg.RaisonPrincipale %></span>
+                                <% if (sugg.Note) { %><span class="detail-bl"><%= sugg.Note %></span><% } %>
+                            </span>
+                            <span class="marques decision">
+                                <form action="/api/blacklist/refuser" method="POST">
+                                    <input type="hidden" name="guildId" value="<%= guild.id %>">
+                                    <input type="hidden" name="idSuggestion" value="<%= sugg.idSuggestion %>">
+                                    <button class="btn btn-petit btn-contour" type="submit">Refuser</button>
+                                </form>
+                                <form action="/api/blacklist/accepter" method="POST">
+                                    <input type="hidden" name="guildId" value="<%= guild.id %>">
+                                    <input type="hidden" name="idSuggestion" value="<%= sugg.idSuggestion %>">
+                                    <button class="btn btn-petit" type="submit">Accepter</button>
+                                </form>
+                            </span>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+            <div class="vide" id="vide-bl" hidden>
+                <p id="vide-bl-texte">Aucun joueur ne correspond à ces filtres.</p>
+                <p><button type="button" class="lien" id="ajouter-recherche" hidden></button></p>
+            </div>
+            </div>
+
+            <div class="sous-bloc">
+                <h3 id="partenaires">Serveurs partenaires</h3>
+                <p class="gris">Un partenaire voit ta liste et tu vois la sienne. Chacun ne modifie que la sienne.</p>
+                <div class="lignes">
+                    <% partnerServers.forEach(server => { %>
+                        <div>
+                            <span class="cle"><%= server.name %></span>
+                            <span class="valeur petit mono"><%= server.id %></span>
+                            <form class="fin" action="<%= base %>/blacklist/server/remove" method="POST" data-confirmer="Ne plus partager ta blacklist avec <%= server.name %> ?">
+                                <input type="hidden" name="serverId" value="<%= server.id %>">
+                                <button class="lien gris" type="submit">Dissocier</button>
+                            </form>
+                        </div>
+                    <% }) %>
+                    <% pendingRequests.forEach(demande => { %>
+                        <div>
+                            <span class="cle"><%= demande.name %></span>
+                            <span class="valeur">Demande de liaison reçue</span>
+                            <div class="fin">
+                                <form action="<%= base %>/blacklist/server/refuse" method="POST">
+                                    <input type="hidden" name="serverId" value="<%= demande.id %>">
+                                    <button class="lien gris" type="submit">Refuser</button>
+                                </form>
+                                <form action="<%= base %>/blacklist/server/accept" method="POST">
+                                    <input type="hidden" name="serverId" value="<%= demande.id %>">
+                                    <button class="btn btn-petit" type="submit">Accepter</button>
+                                </form>
+                            </div>
+                        </div>
+                    <% }) %>
+                    <% if (!partnerServers.length && !pendingRequests.length) { %>
+                        <p class="valeur">Aucun serveur partenaire pour l'instant.</p>
+                    <% } %>
+                </div>
+                <form class="bloc" action="<%= base %>/blacklist/server/add" method="POST">
+                    <div class="champs">
+                        <div>
+                            <label for="serverID">Proposer une liaison : ID du serveur Discord</label>
+                            <input id="serverID" type="text" name="serverID" inputmode="numeric" pattern="\d{17,20}" placeholder="123456789012345678" required>
+                            <p class="aide">XenBot doit être installé sur ce serveur. Ton ID : <span class="mono"><%= guild.id %></span></p>
+                        </div>
+                    </div>
+                    <button class="btn btn-contour" type="submit">Envoyer la demande</button>
+                </form>
+            </div>
+
+            <div class="sous-bloc">
+                <h3>Qui peut chercher et proposer</h3>
+                <form class="bloc" action="<%= base %>/save" method="POST">
+                    <input type="hidden" name="formulaire" value="blacklist">
+                    <div class="champs">
+                        <div>
+                            <label for="RoleSearchBL">Rôle qui peut utiliser <span class="mono">/search-bl</span></label>
+                            <% choix('RoleSearchBL', roles, '@', 'Tous les membres', config.RoleSearchBL) %>
+                        </div>
+                        <div>
+                            <label for="RoleSuggestBL">Rôle qui peut utiliser <span class="mono">/suggest-bl</span></label>
+                            <% choix('RoleSuggestBL', roles, '@', 'Tous les membres', config.RoleSuggestBL) %>
+                        </div>
+                        <label class="coche large">
+                            <input type="checkbox" name="NotifSuggestBL" <%= config.NotifSuggestBL !== false ? 'checked' : '' %>>
+                            <span>Prévenir le joueur en message privé quand sa proposition est acceptée ou refusée</span>
+                        </label>
+                    </div>
+                    <p class="aide">Les administrateurs ont toujours accès aux deux commandes.</p>
+                    <button class="btn" type="submit">Enregistrer</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="tickets">
+            <%
+                const systemesTickets = [{ id: '', nom: ticketConfig.Nom || 'Support' }, ...(ticketConfig.Systemes || [])];
+                const texteDe = (cle) => textes.find((m) => m.cle === cle);
+            %>
+            <div class="entete">
+                <div>
+                    <h2>Tickets</h2>
+                    <p class="gris">Un système de tickets, c'est un panneau avec son menu, ses options et son message d'ouverture. Crée-en un par usage : support, partenariats, candidatures, signalements…</p>
+                </div>
+            </div>
+
+            <% const questionLigne = (q = {}) => { %>
+                <div class="ligne-liste">
+                    <label><span>Question (45 car. max)</span><input type="text" name="qLabel" maxlength="45" value="<%= q.label || '' %>" placeholder="Ex : Quel est ton pseudo Minecraft ?"></label>
+                    <label><span>Indication (facultatif)</span><input type="text" name="qPlaceholder" maxlength="100" value="<%= q.placeholder || '' %>" placeholder="Aide affichée dans le champ"></label>
+                    <label><span>Format</span><select name="qStyle"><option value="Paragraph" <%= q.style !== 'Short' ? 'selected' : '' %>>Paragraphe</option><option value="Short" <%= q.style === 'Short' ? 'selected' : '' %>>Ligne courte</option></select></label>
+                    <label><span>Obligatoire</span><select name="qRequired"><option value="oui" <%= q.required !== false ? 'selected' : '' %>>Oui</option><option value="non" <%= q.required === false ? 'selected' : '' %>>Facultatif</option></select></label>
+                    <div class="outils-ligne"><button type="button" class="lien gris" data-monter>Monter</button><button type="button" class="lien danger" data-retirer>Retirer</button></div>
+                </div>
+            <% } %>
+
+            <% const champsOption = (option, sys) => { %>
+                <input type="hidden" name="systeme" value="<%= sys %>">
+                <div class="champs">
+                    <div><label>Nom dans le menu</label><input type="text" name="ticketName" maxlength="100" value="<%= option.name || '' %>" placeholder="Plainte joueur" required></div>
+                    <div><label>Emoji</label><input type="text" name="ticketEmoji" maxlength="20" value="<%= option.emoji || '🎫' %>" required></div>
+                    <div><label>Description sous le nom</label><input type="text" name="ticketDescription" maxlength="100" value="<%= option.description || '' %>" placeholder="Signaler un comportement"></div>
+                    <div>
+                        <label>Catégorie où le salon s'ouvre</label>
+                        <select name="ticketCategory" required>
+                            <% if (!option.name) { %><option value="" disabled selected>Choisir une catégorie</option><% } %>
+                            <% categories.forEach(c => { %><option value="<%= c.id %>" <%= (option.channelId || option.categorie) === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+                        </select>
+                    </div>
+                    <div><label>Rôle staff de cette option (vide = rôle staff général)</label><% choixId('ticketRole', 'role', option.roleId || '') %></div>
+                    <% if (systemesTickets.length > 1 && option.name) { %>
+                        <div><label>Système</label><select name="systeme"><% systemesTickets.forEach(x => { %><option value="<%= x.id %>" <%= (option.systeme || '') === x.id ? 'selected' : '' %>><%= x.nom %></option><% }) %></select></div>
+                    <% } %>
+                    <div class="large"><label class="case"><input type="checkbox" name="ticketModerationPrivee" <%= option.moderationPrivee !== false ? 'checked' : '' %>> Ouvrir un fil privé pour le staff dans chaque ticket (le membre ne le voit pas)</label></div>
+                    <fieldset class="large liste" data-max="5">
+                        <legend>Questions posées avant l'ouverture <span class="petit gris">(5 au plus ; aucune = deux questions par défaut)</span></legend>
+                        <div class="lignes-liste"><% (option.questions || []).forEach(q => questionLigne(q)) %></div>
+                        <template><% questionLigne({}) %></template>
+                        <button type="button" class="btn-contour btn" data-ajouter>Ajouter une question</button>
+                    </fieldset>
+                </div>
+            <% } %>
+
+            <% systemesTickets.forEach((sys) => {
+                const suffixe = sys.id ? `-${sys.id}` : '';
+                const panneau = texteDe(`tickets${suffixe}`);
+                const salonPanneau = panneau?.salon && guild.channels.cache.get(panneau.salon);
+                const siennes = options.map((option, index) => ({ option, index })).filter(({ option }) => (option.systeme || '') === sys.id);
+            %>
+                <div class="systeme-ticket" id="systeme-<%= sys.id || 'principal' %>">
+                    <div class="systeme-tete">
+                        <div>
+                            <h3><%= sys.nom %></h3>
+                            <p class="gris petit"><%= siennes.length %> option<%= siennes.length > 1 ? 's' : '' %> · <%= salonPanneau ? `panneau dans # ${salonPanneau.name}` : 'panneau pas encore publié' %></p>
+                        </div>
+                        <details class="menu-systeme">
+                            <summary class="lien gris">Renommer<%= sys.id ? ' ou supprimer' : '' %></summary>
+                            <div class="menu-systeme-corps">
+                                <form action="<%= base %>/ticket/systeme/<%= sys.id || 'principal' %>/rename" method="POST" class="en-ligne">
+                                    <input type="text" name="nom" maxlength="60" value="<%= sys.nom %>" aria-label="Nom du système" required>
+                                    <button class="btn" type="submit">Renommer</button>
+                                </form>
+                                <% if (sys.id) { %>
+                                    <form action="<%= base %>/ticket/systeme/<%= sys.id %>/delete" method="POST" data-confirmer="Supprimer le système <%= sys.nom %>, <%= siennes.length === 1 ? 'son option' : `ses ${siennes.length} options` %> et son panneau publié ? Les tickets déjà ouverts restent.">
+                                        <button class="lien danger" type="submit">Supprimer ce système</button>
+                                    </form>
+                                <% } %>
+                            </div>
+                        </details>
+                    </div>
+
+                    <% blocMessage(panneau) %>
+                    <% blocMessage(texteDe(`ticket${suffixe}`)) %>
+
+                    <h4 class="titre-options">Options du menu</h4>
+                    <% siennes.forEach(({ option, index }) => { const cat = guild.channels.cache.get(option.channelId || option.categorie); %>
+                        <details class="question message-perso">
+                            <summary>
+                                <span class="resume">
+                                    <strong><%= option.emoji %> <%= option.name %></strong>
+                                    <small><%= option.description || 'Sans description' %> · s'ouvre dans <%= cat ? cat.name : 'une catégorie supprimée' %></small>
+                                </span>
+                                <span class="etiquettes">
+                                    <span class="etiquette"><%= option.questions?.length ? `${option.questions.length} question${option.questions.length > 1 ? 's' : ''}` : 'Questions par défaut' %></span>
+                                    <% if (option.moderationPrivee !== false) { %><span class="etiquette">Fil staff</span><% } %>
+                                </span>
+                            </summary>
+                            <div class="bloc">
+                                <form class="bloc" action="<%= base %>/ticket/update/<%= index %>" method="POST">
+                                    <% champsOption(option, sys.id) %>
+                                    <div class="actions-message"><button class="btn" type="submit">Enregistrer</button></div>
+                                </form>
+                                <form action="<%= base %>/ticket/delete/<%= index %>" method="POST" data-confirmer="Retirer l'option <%= option.name %> du menu ?">
+                                    <button class="lien danger" type="submit">Retirer cette option</button>
+                                </form>
+                            </div>
+                        </details>
+                    <% }) %>
+                    <% if (!siennes.length) { %><p class="vide">Aucune option : le panneau ne peut pas être publié sans au moins une.</p><% } %>
+                    <details class="question message-perso ajout-option">
+                        <summary><span class="resume"><strong>Ajouter une option</strong><small>Une ligne de plus dans le menu de ce panneau (25 au plus).</small></span></summary>
+                        <form class="bloc" action="<%= base %>/ticket/add" method="POST">
+                            <% champsOption({}, sys.id) %>
+                            <div class="actions-message"><button class="btn" type="submit">Ajouter l'option</button></div>
+                        </form>
+                    </details>
+                </div>
+            <% }) %>
+
+            <form class="nouveau-systeme" action="<%= base %>/ticket/systeme/add" method="POST">
+                <div>
+                    <label for="nouveau-systeme">Nouveau système de tickets</label>
+                    <p class="gris petit">Un second panneau, avec ses propres textes, options et salon : par exemple « Partenariats » dans un salon réservé aux créateurs.</p>
+                </div>
+                <div class="en-ligne">
+                    <input id="nouveau-systeme" type="text" name="nom" maxlength="60" placeholder="Partenariats" required>
+                    <button class="btn" type="submit">Créer</button>
+                </div>
+            </form>
+        </section>
+        <section id="messages">
+            <div class="entete">
+                <div>
+                    <h2>Messages</h2>
+                    <p class="gris">Tout ce que le bot écrit sur ton serveur. Ouvre un message pour le modifier : la barre d'outils met en forme le texte et l'aperçu montre le rendu sur Discord.</p>
+                </div>
+            </div>
+            <% textes.filter(m => m.groupe === 'messages').forEach(blocMessage) %>
+        </section>
+
+        <% if (minecraft) { %>
+        <section id="minecraft">
+            <div class="entete">
+                <div>
+                    <h2>Minecraft</h2>
+                    <p class="gris">Ce que <%= minecraft.xenuhc ? 'le serveur ' + serveur : 'ton serveur Minecraft' %> publie et synchronise sur ce Discord.</p>
+                </div>
+            </div>
+            <% if (!minecraft.xenuhc) { %>
+                <div class="bloc">
+                    <div class="sous-bloc">
+                        <h3>Brancher ton serveur Minecraft</h3>
+                        <p class="gris">Ton serveur (plugin ou script) appelle l'API de XenBot avec la clé de ce Discord, dans l'en-tête <span class="mono">Authorization: Bearer &lt;clé&gt;</span>. Tout ce qu'il envoie n'est publié qu'ici.</p>
+                        <div class="lignes">
+                            <div><span class="cle">Clé API</span><span class="valeur mono"><%= config.ApiKeyPreview || 'Aucune clé active' %></span><div class="fin"><a class="lien" href="#parties">Générer ou révoquer la clé</a></div></div>
+                            <div><span class="cle mono">POST /api/v1/mc/games/live</span><span class="valeur">Panneau des parties en direct, toutes les 15 s : <span class="mono">{ parties: [{ nom, mode, host, etat, joueurs, max, depuis }], enLigne }</span></span></div>
+                            <div><span class="cle mono">POST /api/v1/mc/games/result</span><span class="valeur">Fin de partie : <span class="mono">{ nom, mode, host, gagnant, joueurs, duree, top: [{ name, kills }] }</span></span></div>
+                            <div><span class="cle mono">POST /api/v1/mc/staff</span><span class="valeur">Sanction ou signalement : <span class="mono">{ type: "sanction" | "signalement", joueur, uuid, auteur, motif, sanction, fin }</span></span></div>
+                            <div><span class="cle mono">PUT /api/v1/mc/rankings/&lt;MODE&gt;</span><span class="valeur">Classement d'un mode pour <span class="mono">/classement</span> et <span class="mono">/stats</span> : <span class="mono">{ joueurs: [{ uuid, name, elo, wins, games, kills }] }</span></span></div>
+                            <div><span class="cle mono">PUT /api/v1/mc/players/&lt;uuid&gt;/rank</span><span class="valeur">Grade d'un joueur, pour son rôle Discord : <span class="mono">{ name, rank }</span></span></div>
+                            <div><span class="cle mono">POST /api/v1/mc/players/&lt;uuid&gt;/link-code</span><span class="valeur">Code de liaison à donner au joueur, qui tape <span class="mono">/lier &lt;code&gt;</span> ici : <span class="mono">{ name }</span>. La liaison ne vaut que sur ce Discord.</span></div>
+                        </div>
+                    </div>
+                </div>
+            <% } %>
+            <form class="bloc" action="<%= base %>/save" method="POST">
+                <input type="hidden" name="formulaire" value="minecraft">
+                <% if (!minecraft.xenuhc) { %>
+                    <div class="sous-bloc">
+                        <h3>Serveur</h3>
+                        <div class="champs">
+                            <div><label for="McAdresse">Adresse du serveur</label><input type="text" id="McAdresse" name="McAdresse" value="<%= config.McAdresse || '' %>" placeholder="play.monserveur.fr" maxlength="260"><p class="petit gris">Affichée sur le panneau des parties, et lue pour compter les joueurs connectés.</p></div>
+                        </div>
+                    </div>
+                <% } %>
+                <div class="sous-bloc" >
+                    <h3>Salons</h3>
+                    <p class="gris">Le panneau des parties en direct, les résultats, le journal du staff (sanctions et signalements) et un salon vocal renommé avec le nombre de joueurs connectés.</p>
+                    <div class="champs">
+                        <div><label for="McAnnonceChannel">Panneau des parties</label><% choix('McAnnonceChannel', textChannels, '# ', 'Désactivé', config.McAnnonceChannel) %></div>
+                        <div><label for="McResultChannel">Résultats</label><% choix('McResultChannel', textChannels, '# ', 'Désactivé', config.McResultChannel) %></div>
+                        <div><label for="McStaffChannel">Journal du staff</label><% choix('McStaffChannel', textChannels, '# ', 'Désactivé', config.McStaffChannel) %></div>
+                        <% if (minecraft.xenuhc) { %><div><label for="McNouveautesChannel">Nouveautés (mises à jour)</label><% choix('McNouveautesChannel', textChannels, '# ', 'Désactivé', config.McNouveautesChannel) %></div><% } %>
+                        <div><label for="McStatusChannel">Statut (vocal)</label><% choix('McStatusChannel', voiceChannels, '', 'Désactivé', config.McStatusChannel) %></div>
+                    </div>
+                </div>
+                <div class="sous-bloc" >
+                    <h3>Rôle Discord selon le grade en jeu</h3>
+                    <p class="gris">Un joueur qui a relié son compte reçoit le rôle de son grade et perd celui de l'ancien. Le rôle XenBot doit être placé au-dessus de ces rôles.</p>
+                    <div class="champs">
+                        <div><label for="McRoleRelie">Compte relié</label><% choix('McRoleRelie', roles, '@', 'Aucun rôle', config.McRoleRelie) %></div>
+                        <% Object.entries(minecraft.ranks).forEach(([rank, label]) => { %>
+                            <div><label for="McRole_<%= rank %>"><%= label %></label><% choix(`McRole_${rank}`, roles, '@', 'Aucun rôle', config.McRoles?.get(rank)) %></div>
+                        <% }) %>
+                    </div>
+                    <% if (!minecraft.xenuhc) { %>
+                        <p class="gris">Un grade apparaît ici dès que ton serveur l'envoie. Pour en préparer un avant, écris son identifiant tel que ton serveur l'envoie.</p>
+                        <div class="champs">
+                            <div><label for="McGradeNouveau">Autre grade</label><input type="text" id="McGradeNouveau" name="McGradeNouveau" placeholder="VIP" maxlength="32" pattern="[A-Za-z0-9_]{1,32}"></div>
+                            <div><label for="McGradeNouveauRole">Son rôle</label><% choix('McGradeNouveauRole', roles, '@', 'Aucun rôle', null) %></div>
+                        </div>
+                    <% } %>
+                </div>
+                <button class="btn" type="submit">Enregistrer</button>
+            </form>
+        </section>
+        <% } %>
+    </main>
+</div>
+
+<script type="application/json" id="donnees-serveur"><%- JSON.stringify({
+    roles: [...roles.values()].map(r => ({ id: r.id, nom: r.name, couleur: r.hexColor })),
+    salons: [...textChannels.values()].map(c => ({ id: c.id, nom: c.name })),
+    emojis: [...guild.emojis.cache.values()].map(e => ({ id: e.id, nom: e.name, anime: e.animated }))
+}).replace(/</g, '\\u003c') %></script>
+<script src="/assets/dashboard.js"></script>
+</body>
+</html>

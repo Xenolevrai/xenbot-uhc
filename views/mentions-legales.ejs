@@ -1,0 +1,33 @@
+<%- include('partials/head', { titre: 'Mentions légales' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Mentions légales</h1>
+        <p class="gris">Dernière mise à jour : 12 octobre 2026</p>
+
+        <h2>Éditeur</h2>
+        <% if (legal.editeurAnonyme) { %>
+            <p>Ce site et le bot XenBot sont édités à titre non professionnel par une personne physique, connue sous le pseudonyme <strong><%= legal.editeur %></strong>. Conformément à l'article 6, III, 2 de la loi du 21 juin 2004 pour la confiance dans l'économie numérique, son identité a été communiquée à l'hébergeur ci-dessous.</p>
+        <% } else { %>
+            <p>Ce site et le bot XenBot sont édités par <strong><%= legal.editeur %></strong>.</p>
+        <% } %>
+        <p>Directeur de la publication : <%= legal.editeur %>.</p>
+        <p>Contact : <% if (legal.contact) { %><a href="mailto:<%= legal.contact %>"><%= legal.contact %></a>, <% } %>la page <a href="/contact">Contact</a> ou le <a href="<%= lienSupport %>" target="_blank" rel="noopener">serveur Discord</a>.</p>
+
+        <h2>Hébergeur</h2>
+        <p><%= legal.hebergeur %></p>
+
+        <h2>Propriété intellectuelle</h2>
+        <p>Les textes, la mise en page et le code de ce site et du bot appartiennent à leur éditeur. Les polices Bricolage Grotesque, Instrument Sans et IBM Plex Mono sont distribuées sous licence SIL Open Font License.</p>
+        <p>Discord est une marque de Discord Inc. Minecraft est une marque de Mojang AB (Microsoft). XenBot n'est affilié à aucune de ces sociétés et n'est pas un produit officiel Minecraft.</p>
+
+        <h2>Données personnelles</h2>
+        <p>Les traitements de données, leurs finalités, leurs durées et tes droits sont décrits sur la page <a href="/privacy">Confidentialité et cookies</a>. Tu peux consulter et supprimer tes données depuis <a href="/mes-donnees">Mes données</a>.</p>
+
+        <h2>Signaler un contenu</h2>
+        <p>Pour signaler un contenu illicite ou une entrée de blacklist abusive, utilise la page <a href="/contact">Contact</a> en indiquant le serveur concerné et les faits.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

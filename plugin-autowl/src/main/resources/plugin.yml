@@ -1,0 +1,9 @@
+name: XenAutoWL
+version: 1.0.0
+main: fr.xenuhc.autowl.XenAutoWLPlugin
+description: Whitelist automatique et détection des joueurs connectés pour XenBot
+commands:
+  wl:
+    description: Gestion de la whitelist automatique XenBot
+    aliases: [autowl]
+    usage: /wl setup <code>|stop|reload|status|help

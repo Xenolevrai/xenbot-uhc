@@ -1,0 +1,51 @@
+<%
+const p = d.profil;
+const nb = (n, x = 0) => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: x }));
+const eur = (n) => Number(n || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const date = (ms) => (ms ? new Date(Number(ms)).toLocaleString('fr-FR') : '–');
+const duree = (s) => { s = Math.round(Number(s) || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+%>
+<%- include('partials/head', { titre: 'Joueur ' + p.nom }) %>
+<link rel="stylesheet" href="/assets/stats.css">
+<main class="stats-page seule">
+    <p><a class="lien gris petit" href="/admin/stats?onglet=liste">← Fiches joueurs</a></p>
+    <h1 class="fiche-nom"><img src="https://mc-heads.net/avatar/<%= p.uuid %>/48" alt="" width="48" height="48"> <%= p.nom %></h1>
+    <p class="mono petit gris"><%= p.uuid %><%= p.staff ? ' · staff' : '' %></p>
+    <section class="kpis">
+        <div class="kpi"><p class="kpi-titre">Arrivé le</p><p class="kpi-valeur petit-val"><%= date(p.premier) %></p></div>
+        <div class="kpi"><p class="kpi-titre">Dernière venue</p><p class="kpi-valeur petit-val"><%= date(p.dernier) %></p></div>
+        <div class="kpi"><p class="kpi-titre">Temps joué</p><p class="kpi-valeur"><%= duree(p.secs) %></p><p class="kpi-evol"><%= nb(p.sessions) %> sessions sur <%= nb(p.jours) %> jours</p></div>
+        <div class="kpi"><p class="kpi-titre">Dépensé</p><p class="kpi-valeur"><%= eur(p.depense) %></p><p class="kpi-evol"><%= nb(p.achats) %> achats<%= p.abonne ? ' · abonné' : '' %></p></div>
+        <div class="kpi"><p class="kpi-titre">Niveau</p><p class="kpi-valeur"><%= d.porteMonnaie.niveau %></p><p class="kpi-evol"><%= nb(d.porteMonnaie.coins) %> coins · <%= nb(d.porteMonnaie.tickets) %> tickets</p></div>
+        <div class="kpi"><p class="kpi-titre">Origine</p><p class="kpi-valeur petit-val mono"><%= p.adresse || '–' %></p><p class="kpi-evol"><%= p.campagne ? 'pub ' + p.campagne : 'sans pub' %> · <%= p.pays || '?' %> · <%= p.version || '' %></p></div>
+    </section>
+
+    <section class="bloc deux">
+        <div><h3>Achats Tebex</h3><table class="petit"><tbody>
+            <% d.paiements.forEach((x) => { %><tr><td><%= date(new Date(x.Le).getTime()) %></td><td><%= x.Produits.map((l) => l.Nom + (l.Uuid && l.Uuid !== x.Uuid ? ' (offert à ' + l.Pseudo + ')' : '')).join(', ') %></td><td><%= eur(x.Montant) %></td><td><%= x.Statut %></td></tr><% }) %>
+            <% if (!d.paiements.length) { %><tr><td class="gris">Aucun achat.</td></tr><% } %>
+        </tbody></table>
+        <h3 class="espace">Livraisons en jeu</h3><table class="petit"><tbody>
+            <% d.livraisons.forEach((l) => { %><tr><td><%= date(l.delivered_at) %></td><td><%= l.product %></td><td class="mono"><%= l.tx %></td><td><%= Number(l.revoked_at) ? 'annulée' : 'livrée' %></td></tr><% }) %>
+        </tbody></table></div>
+        <div><h3>Sanctions</h3><table class="petit"><tbody>
+            <% d.sanctions.forEach((s) => { %><tr><td><%= date(s.startAt) %></td><td><%= s.type %></td><td><%= s.reason %></td><td><%= s.staffName %></td><td><%= s.status %></td></tr><% }) %>
+            <% if (!d.sanctions.length) { %><tr><td class="gris">Aucune.</td></tr><% } %>
+        </tbody></table></div>
+    </section>
+
+    <section class="bloc deux">
+        <div><h3>Sessions</h3><table class="petit"><thead><tr><th>Arrivée</th><th>Durée</th><th>Adresse</th><th>Messages</th></tr></thead><tbody>
+            <% d.sessions.forEach((s) => { %><tr><td><%= date(s.join_at) %></td><td><%= duree(s.seconds) %></td><td class="mono"><%= s.host %></td><td><%= nb(s.chat) %></td></tr><% }) %>
+        </tbody></table></div>
+        <div><h3>Ce qu’il a fait</h3><table class="petit"><tbody>
+            <% d.evenements.forEach((e) => { %><tr><td class="gris"><%= date(e.at) %></td><td><%= action(e) %></td><td class="gris"><%= e.type === 'game_end' ? 'place ' + String(e.detail).split(':')[1] : '' %></td></tr><% }) %>
+        </tbody></table></div>
+    </section>
+
+    <section class="bloc"><h3>Mouvements du porte-monnaie</h3><table class="petit"><tbody>
+        <% d.ledger.forEach((l) => { %><tr><td class="gris"><%= date(l.at) %></td><td><%= l.what %></td><td class="<%= Number(l.delta) < 0 ? 'neg' : 'pos' %>"><%= Number(l.delta) > 0 ? '+' : '' %><%= nb(l.delta) %></td><td><%= l.reason %></td></tr><% }) %>
+    </tbody></table></section>
+</main>
+</body>
+</html>

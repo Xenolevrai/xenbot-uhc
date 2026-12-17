@@ -1,0 +1,28 @@
+<%- include('partials/head', { titre: 'Commandes' }) %>
+<%- include('partials/nav') %>
+
+<%- include('partials/entete-page', { surtitre: 'Référence', titre: 'Commandes', chapeauHtml: `Les ${total} commandes du bot, avec leurs options, telles qu'elles sont installées en ce moment. Pour savoir quand et comment s'en servir, vois la <a href="/docs">documentation</a>.` }) %>
+<main class="page">
+    <nav class="sommaire" aria-label="Catégories">
+        <span class="surtitre">Catégories</span>
+        <% categories.forEach((categorie, index) => { %>
+            <a href="#cat-<%= index %>"><%= categorie.titre %> <span class="gris"><%= categorie.commandes.length %></span></a>
+        <% }) %>
+    </nav>
+
+    <div class="prose">
+        <input type="search" id="filtre-commandes" placeholder="Chercher une commande ou un mot" aria-label="Chercher une commande">
+
+        <% categories.forEach((categorie, index) => { %>
+            <section class="groupe-commandes">
+                <h2 id="cat-<%= index %>"><%= categorie.titre %></h2>
+                <% categorie.commandes.forEach(c => { %>
+                    <%- include('partials/commande', { c, note: null }) %>
+                <% }) %>
+            </section>
+        <% }) %>
+        <p class="vide" id="aucune-commande" hidden>Aucune commande ne correspond.</p>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

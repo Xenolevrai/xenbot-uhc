@@ -1,0 +1,94 @@
+<%#
+    Menu du tableau de bord d'un serveur, commun aux réglages et aux pages du staff.
+    Attend : guild, admin, actif (clé de la page ou de la section), et facultatifs compteurs { blacklist }, minecraft.
+    Sur téléphone : barre en haut et menu en tiroir (site.js).
+%>
+<%
+    const base = `/dashboard/${guild.id}`;
+    const compte = (typeof compteurs !== 'undefined' && compteurs) || {};
+    const avecMc = typeof minecraft !== 'undefined' && minecraft;
+    // [clé, libellé, lien, admin seulement] ; une clé sans « / » est une section de la page des réglages.
+    const GROUPES = [
+        ['Réglages', [['apercu', 'Aperçu', `${base}#apercu`, true], ['general', 'Salons et rôles', `${base}#general`, true], ['messages', 'Messages', `${base}#messages`, true], ['publies', 'Messages publiés', `${base}#publies`, true], ['commandes', 'Commandes', `${base}#commandes`, true], ['profil', 'Profil du bot', `${base}#profil`, true]]],
+        ['Modération', [['moderation', 'Réglages de modération', `${base}#moderation`, true], ['sanctions', 'Sanctions', `${base}/sanctions`], ['journaux', 'Journaux', `${base}/journaux`],
+            ['blacklist', 'Blacklist', `${base}#blacklist`, true], ['tickets', 'Tickets', `${base}#tickets`, true]]],
+        ['Communauté', [['niveaux', 'Niveaux', `${base}#niveaux`, true], ['membres', 'Classement', `${base}/membres`], ['parties', 'Parties UHC', `${base}#parties`, true],
+            ['twitch', 'Twitch', `${base}#twitch`, true], ...(avecMc ? [['minecraft', 'Minecraft', `${base}#minecraft`, true]] : [])]]
+    ];
+    // Tracés 24×24 au trait : un repère par entrée du menu, utile surtout quand on cherche vite sur téléphone.
+    const ICONES = {
+        apercu: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+        general: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+        messages: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        publies: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+        commandes: '<path d="m4 17 6-6-6-6M12 19h8"/>',
+        profil: '<rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4M8 14h.01M16 14h.01"/><circle cx="12" cy="3" r="1"/>',
+        moderation: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        sanctions: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
+        journaux: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+        blacklist: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
+        tickets: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+        niveaux: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+        membres: '<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+        parties: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        twitch: '<rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/>',
+        minecraft: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>'
+    };
+    const ico = (trace) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${trace}</svg>`;
+    const libelleActif = GROUPES.flatMap(([, l]) => l).find(l => l[0] === actif)?.[1] || guild.name;
+%>
+<%# En ligne et avant le menu : le thème choisi s'applique avant le premier affichage (pas d'éclair clair en mode sombre). %>
+<script>
+    (() => {
+        const theme = localStorage.getItem('theme') || 'systeme';
+        const sombre = theme === 'sombre' || (theme === 'systeme' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair';
+        document.documentElement.dataset.palette = localStorage.getItem('palette') || 'papier';
+    })();
+</script>
+<header class="barre-mobile">
+    <button class="bouton-menu" type="button" data-ouvrir-menu aria-controls="lateral" aria-expanded="false" aria-label="Ouvrir le menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <span class="titre-mobile"><small><%= guild.name %></small><strong data-titre-section><%= libelleActif %></strong></span>
+    <% if (compte.blacklist) { %><a class="pastille" href="<%= base %>#blacklist" title="En attente"><%= compte.blacklist %></a><% } %>
+</header>
+<div class="voile-lateral" data-fermer-menu></div>
+<aside class="lateral" id="lateral">
+    <div class="lateral-tete">
+        <a class="serveur-actuel" href="/dashboard" title="Changer de serveur">
+            <% if (guild.icon) { %><img src="https://cdn.discordapp.com/icons/<%= guild.id %>/<%= guild.icon %>.png?size=96" alt="" width="40" height="40">
+            <% } else { %><span class="initiale"><%= guild.name.charAt(0).toUpperCase() %></span><% } %>
+            <span><strong><%= guild.name %></strong><small>Changer de serveur</small></span>
+            <svg class="ico ico-echange" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+        </a>
+        <button class="bouton-menu fermer" type="button" data-fermer-menu aria-label="Fermer le menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <nav class="menu" aria-label="Tableau de bord">
+        <% GROUPES.forEach(([titre, liens]) => { const visibles = liens.filter(l => admin || !l[3]); if (!visibles.length) return; %>
+            <p class="groupe-menu"><%= titre %></p>
+            <% visibles.forEach(([cle, label, href]) => { %>
+                <a href="<%= href %>" <% if (href.includes('#')) { %>data-section="<%= cle %>"<% } %> <%- actif === cle ? 'class="actif" aria-current="page"' : '' %>>
+                    <%- ico(ICONES[cle]) %><span class="libelle"><%= label %></span><% if (compte[cle]) { %><span class="pastille" title="En attente"><%= compte[cle] %></span><% } %>
+                </a>
+            <% }) %>
+        <% }) %>
+    </nav>
+    <div class="bas">
+        <div class="apparence">
+            <div class="segment" role="radiogroup" aria-label="Thème">
+                <button type="button" role="radio" data-theme-choix="clair" title="Clair" aria-label="Clair"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+                <button type="button" role="radio" data-theme-choix="sombre" title="Sombre" aria-label="Sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+                <button type="button" role="radio" data-theme-choix="systeme" title="Comme l'appareil" aria-label="Comme l'appareil"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+            </div>
+            <div class="palettes" role="radiogroup" aria-label="Palette">
+                <button type="button" role="radio" data-palette-choix="papier" title="Papier" aria-label="Papier"></button>
+                <button type="button" role="radio" data-palette-choix="ardoise" title="Ardoise" aria-label="Ardoise"></button>
+                <button type="button" role="radio" data-palette-choix="foret" title="Forêt" aria-label="Forêt"></button>
+            </div>
+        </div>
+        <p><a href="/docs">Documentation</a><a href="<%= lienSupport %>" target="_blank" rel="noopener">Aide</a><a href="/logout">Se déconnecter</a></p>
+    </div>
+</aside>

@@ -1,0 +1,32 @@
+<header class="nav">
+    <a class="marque" href="/"><img src="/assets/icone.svg" alt="" width="28" height="28">XenBot<span class="marque-par">par XenUHC</span></a>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+        <span></span><span></span><span></span>
+    </button>
+    <div class="nav-menu" id="menu">
+        <nav class="nav-liens" aria-label="Navigation principale">
+            <% for (const [href, label] of [['/docs', 'Documentation'], ['/commandes', 'Commandes']]) { %>
+                <a href="<%= href %>" <%- chemin === href ? 'aria-current="page"' : '' %>><%= label %></a>
+            <% } %>
+            <details class="deroulant">
+                <summary>Support</summary>
+                <div>
+                    <a href="<%= lienSupport %>" target="_blank" rel="noopener">Serveur Discord<small>Aide en direct et annonces</small></a>
+                    <a href="/contact">Nous contacter<small>Bug, question ou suggestion</small></a>
+                    <a href="/docs#questions">Questions fréquentes<small>Les réponses les plus demandées</small></a>
+                    <a href="/docs#depannage">Dépannage<small>Quand une commande ne répond pas</small></a>
+                </div>
+            </details>
+        </nav>
+        <div class="nav-droite">
+            <% if (user) { %>
+                <% if (estAdminStats) { %><a class="btn btn-contour" href="/admin/stats">Admin</a><% } %>
+                <a class="btn btn-contour" href="/dashboard">Tableau de bord</a>
+            <% } else { %>
+                <a class="btn btn-contour" href="/auth/discord">Se connecter</a>
+            <% } %>
+            <a class="btn" href="<%= lienInvitation %>" target="_blank" rel="noopener">Ajouter à Discord</a>
+        </div>
+    </div>
+</header>
+<%- include('flash') %>

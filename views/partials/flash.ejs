@@ -1,0 +1,3 @@
+<% if (flash) { %>
+    <p class="flash <%= flash.erreur ? 'erreur' : '' %>" role="status"><%= flash.texte %></p>
+<% } %>

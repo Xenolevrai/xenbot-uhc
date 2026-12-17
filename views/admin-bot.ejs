@@ -1,0 +1,27 @@
+<%- include('partials/head', { titre: 'Serveurs' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Serveurs</h1>
+        <p class="chapeau"><%= botGuilds.length %> serveurs, <%= totalMembers.toLocaleString('fr-FR') %> membres au total.</p>
+        <table>
+            <thead>
+                <tr><th>Serveur</th><th>Membres</th></tr>
+            </thead>
+            <tbody>
+                <% botGuilds.forEach(guild => { %>
+                    <tr>
+                        <td>
+                            <strong><%= guild.name %></strong>
+                            <div class="petit gris mono"><%= guild.id %></div>
+                        </td>
+                        <td><%= guild.memberCount.toLocaleString('fr-FR') %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,133 @@
+<%- include('partials/head', { titre: 'Mes données' }) %>
+<%- include('partials/nav') %>
+<% const jour = (date) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Mes données</h1>
+        <p class="chapeau">Tout ce que XenBot détient sur ton compte Discord <strong><%= user.global_name || user.username %></strong>.</p>
+        <p><a class="btn btn-contour" href="/mes-donnees/export">Télécharger en JSON</a></p>
+
+        <h2>Progression sur les serveurs</h2>
+        <% if (!donnees.progression.length) { %><p class="vide">Aucune progression enregistrée.</p><% } %>
+        <% if (donnees.progression.length) { %>
+            <div class="lignes">
+                <% donnees.progression.forEach(p => { %>
+                    <div><span class="cle"><%= p.serveur %></span><span class="valeur">Niveau <%= p.niveau %> (<%= p.xp %> XP) · <%= p.parties %> parties · <%= p.messages %> messages · <%= Math.floor(p.minutesVocal / 60) %> h de vocal</span></div>
+                <% }) %>
+            </div>
+        <% } %>
+
+        <h2>Journaux des serveurs</h2>
+        <% if (donnees.journaux.length) { %>
+            <p>Les serveurs qui ont activé les journaux gardent une trace des événements où tu apparais (90 jours au plus ; le texte d'un message supprimé ou modifié, 30 jours au plus). Ces lignes appartiennent au serveur concerné.</p>
+            <div class="lignes">
+                <% donnees.journaux.slice(0, 100).forEach(j => { %>
+                    <div><span class="cle"><%= j.serveur %> · <%= jour(j.le) %></span><span class="valeur"><%= j.titre %><%= j.contenu ? ` : « ${j.contenu.slice(0, 200)} »` : '' %></span></div>
+                <% }) %>
+            </div>
+            <% if (donnees.journaux.length > 100) { %><p class="petit gris">Les 100 plus récentes sont affichées ; le fichier JSON contient tout.</p><% } %>
+        <% } else { %><p class="vide">Aucun journal ne te concerne.</p><% } %>
+
+        <h2>Sanctions sur les serveurs</h2>
+        <% if (donnees.sanctionsDiscord.length) { %>
+            <p>Ces sanctions appartiennent au serveur qui les a prises : pour en contester une, adresse-toi à lui ou <a href="/contact">écris-nous</a>.</p>
+            <div class="lignes">
+                <% donnees.sanctionsDiscord.forEach(s => { %>
+                    <div><span class="cle"><%= s.serveur %> · n° <%= s.numero %></span><span class="valeur"><%= s.type %> le <%= jour(s.le) %><%= s.fin ? `, jusqu'au ${jour(s.fin)}` : '' %><%= s.levee ? ' (levée)' : '' %> : <%= s.raison || 'sans raison' %></span></div>
+                <% }) %>
+            </div>
+        <% } else { %><p class="vide">Aucune sanction enregistrée.</p><% } %>
+
+        <h2>Compte Minecraft relié et pseudos de partie</h2>
+        <% if (donnees.compteMinecraft) { %>
+            <div class="lignes">
+                <div><span class="cle">Compte principal (/link)</span><span class="valeur mono"><%= donnees.compteMinecraft.pseudo %></span></div>
+                <div><span class="cle">UUID</span><span class="valeur mono"><%= donnees.compteMinecraft.uuid %></span></div>
+                <div><span class="cle">Relié le</span><span class="valeur"><%= jour(donnees.compteMinecraft.lieLe) %></span></div>
+            </div>
+        <% } else { %><p class="vide">Aucun compte Minecraft relié par /link.</p><% } %>
+        <% if (donnees.comptesParServeur && donnees.comptesParServeur.length) { %>
+            <div class="lignes">
+                <% donnees.comptesParServeur.forEach(c => { %>
+                    <div><span class="cle">Relié sur <%= c.serveur %></span><span class="valeur mono"><%= c.pseudo %> (<%= c.uuid %>), le <%= jour(c.lieLe) %></span></div>
+                <% }) %>
+            </div>
+        <% } %>
+        <% if (donnees.pseudosSecondaires && donnees.pseudosSecondaires.length) { %>
+            <div class="lignes">
+                <% donnees.pseudosSecondaires.forEach(p => { %>
+                    <div><span class="cle">Pseudo secondaire</span><span class="valeur mono"><%= p.pseudo %><%= p.uuid ? ` (${p.uuid})` : '' %></span></div>
+                <% }) %>
+            </div>
+        <% } %>
+        <% if (donnees.pseudoTwitch) { %>
+            <div class="lignes">
+                <div><span class="cle">Twitch associé</span><span class="valeur mono"><%= donnees.pseudoTwitch %></span></div>
+            </div>
+        <% } %>
+
+        <% if (donnees.enJeu && donnees.enJeu.length) { %>
+            <h2>Sur les serveurs Minecraft</h2>
+            <% donnees.enJeu.forEach(j => { %>
+                <div class="lignes">
+                    <div><span class="cle"><%= j.serveur %></span><span class="valeur mono"><%= j.pseudo %></span></div>
+                    <div><span class="cle">Grade</span><span class="valeur"><%= j.grade || 'Aucun' %></span></div>
+                    <% Object.entries(j.stats).forEach(([mode, s]) => { %>
+                        <div><span class="cle"><%= mode %></span><span class="valeur"><%= s.elo %> ELO · <%= s.wins %> victoires · <%= s.games %> parties · <%= s.kills %> kills</span></div>
+                    <% }) %>
+                </div>
+            <% }) %>
+            <p class="petit gris">Ces stats viennent des serveurs Minecraft et y restent enregistrées : pour les faire effacer, écris-nous.</p>
+        <% } %>
+
+        <h2>Inscriptions en cours</h2>
+        <% if (donnees.inscriptions.length) { %>
+            <div class="lignes">
+                <% donnees.inscriptions.forEach(inscription => { %>
+                    <div><span class="cle"><%= inscription.serveur %></span><span class="valeur">Inscrit sous le pseudo <span class="mono"><%= inscription.pseudoMinecraft || 'inconnu' %></span></span></div>
+                <% }) %>
+            </div>
+        <% } else { %><p class="vide">Aucune inscription en cours.</p><% } %>
+
+        <h2>Blacklist</h2>
+        <% if (donnees.blacklist.length) { %>
+            <p>Ces serveurs t'ont inscrit dans leur blacklist. L'entrée leur appartient : pour la contester, adresse-toi à eux ou <a href="/contact">écris-nous</a>.</p>
+            <div class="lignes">
+                <% donnees.blacklist.forEach(entree => { %>
+                    <div>
+                        <span class="cle"><%= entree.serveur %></span>
+                        <span class="valeur"><strong><%= entree.raison %></strong><% if (entree.note) { %> · <%= entree.note %><% } %><br><span class="petit">Pseudo <span class="mono"><%= entree.pseudoMinecraft %></span>, ajouté le <%= jour(entree.ajouteLe) %></span></span>
+                    </div>
+                <% }) %>
+            </div>
+        <% } else { %><p class="vide">Ton compte Discord n'apparaît dans aucune blacklist.</p><% } %>
+        <p class="petit gris">Seules les entrées qui mentionnent ton compte Discord sont visibles ici. Une entrée posée sur ton seul pseudo Minecraft apparaît une fois ton compte relié.</p>
+
+        <% if (donnees.propositions.length) { %>
+            <h2>Propositions que tu as faites</h2>
+            <div class="lignes">
+                <% donnees.propositions.forEach(proposition => { %>
+                    <div><span class="cle"><%= proposition.serveur %></span><span class="valeur"><span class="mono"><%= proposition.pseudoMinecraft %></span> · <%= proposition.raison %></span></div>
+                <% }) %>
+            </div>
+        <% } %>
+
+        <% if (donnees.bugs && donnees.bugs.length) { %>
+            <h2>Bugs que tu as signalés</h2>
+            <div class="lignes">
+                <% donnees.bugs.forEach(bug => { %>
+                    <div><span class="cle"><%= bug.serveur %></span><span class="valeur"><%= bug.titre %> · <%= bug.statut %></span></div>
+                <% }) %>
+            </div>
+        <% } %>
+
+        <h2>Supprimer mes données</h2>
+        <p>Supprime ton profil, ton compte Minecraft relié, tes inscriptions en cours et tes propositions, et retire ton nom de tes signalements de bugs. C'est immédiat et définitif. Les entrées de blacklist ne sont pas concernées : elles relèvent des serveurs qui les ont posées.</p>
+        <form action="/mes-donnees/supprimer" method="POST" data-confirmer="Supprimer définitivement ton profil, ton compte relié, tes inscriptions et tes propositions ?">
+            <button class="btn" type="submit">Supprimer mes données</button>
+        </form>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

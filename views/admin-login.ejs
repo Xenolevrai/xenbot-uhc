@@ -1,0 +1,63 @@
+<%- include('partials/head', { titre: 'Administration ' + serveur }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose">
+        <h1>Administration <%= serveur %></h1>
+        <p class="chapeau">Tableau de bord privé et statistiques en temps réel du serveur.</p>
+
+        <%- include('partials/flash') %>
+
+        <% if (!user) { %>
+            <div class="bloc">
+                <h3>Connexion administrateur</h3>
+                <p>L'accès aux données du serveur (revenus, rétention, joueurs, santé) est strictement privé et réservé aux comptes Discord autorisés.</p>
+                <div style="margin: 20px 0;">
+                    <a class="btn" href="/auth/discord?returnTo=/admin/stats">Se connecter avec Discord</a>
+                </div>
+                <p class="petit gris">Authentification Discord OAuth : aucune transmission de mot de passe, vérification automatique de vos droits staff.</p>
+            </div>
+        <% } else if (!estAdminStats) { %>
+            <div class="bloc" style="border-color: var(--rouge);">
+                <h3 style="color: var(--rouge);">Accès non autorisé</h3>
+                <p>Vous êtes connecté en tant que <strong><%= user.username %></strong> (<code><%= user.id %></code>).</p>
+                <p class="gris">Ce compte Discord ne figure pas dans la liste des administrateurs autorisés (<code>STATS_ADMIN_IDS</code>).</p>
+                <div style="margin: 20px 0;">
+                    <a class="btn btn-contour" href="/logout">Se déconnecter</a>
+                    <a class="btn btn-contour" href="/dashboard">Accéder au panneau bot</a>
+                </div>
+            </div>
+        <% } else { %>
+            <div class="bloc">
+                <h3 class="pos">Connecté en tant qu'administrateur</h3>
+                <p>Bonjour <strong><%= user.username %></strong>. Vous disposez des droits d'administration.</p>
+                <div style="margin: 20px 0;">
+                    <a class="btn" href="/admin/stats">Accéder au tableau de bord des statistiques</a>
+                </div>
+            </div>
+        <% } %>
+
+        <div class="bloc deux" style="margin-top: 28px;">
+            <div>
+                <h3>Ce que vous pouvez suivre</h3>
+                <ul class="barres" style="gap: 12px; font-size: 14px;">
+                    <li><strong>Joueurs & Rétention</strong> : DAU, pic de connectés, cohortes J1/J7/J30, temps moyen de session.</li>
+                    <li><strong>Parties & Modes</strong> : UHC Classique, Loup-Garou (Classique & Renouveau), Solo Leveling, Manhunt.</li>
+                    <li><strong>Boutique Tebex</strong> : Chiffre d'affaires, panier moyen, livraisons en jeu, détection payé-non-livré.</li>
+                    <li><strong>Économie & Coins</strong> : Création vs destruction de coins (inflation), classements des plus riches.</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Surveillance & Santé</h3>
+                <ul class="barres" style="gap: 12px; font-size: 14px;">
+                    <li><strong>Performance serveur</strong> : TPS en temps réel, historique des 24 dernières heures.</li>
+                    <li><strong>État des services</strong> : Connectivité MySQL du serveur Minecraft, webhooks Tebex, Votifier.</li>
+                    <li><strong>Alertes automatisées</strong> : Signalement immédiat en cas de 0 joueur pendant 2h ou anomalie de paiement.</li>
+                    <li><strong>Exports comptables</strong> : Export CSV Excel pour chaque onglet d'analyse.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

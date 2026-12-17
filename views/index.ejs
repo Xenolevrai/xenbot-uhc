@@ -1,0 +1,271 @@
+<%- include('partials/head', { titre: null }) %>
+<%- include('partials/nav') %>
+
+<main>
+    <section class="hero">
+        <div class="hero-texte">
+            <h1>Organise tes parties. Garde les tricheurs dehors.</h1>
+            <p class="chapeau">XenBot s'occupe des inscriptions, du tirage au sort ou de la file d'attente, et de la whitelist de tes parties, jusque dans le chat Twitch. Il partage aussi une blacklist entre les serveurs qui se font confiance.</p>
+            <div class="actions">
+                <a class="btn btn-accent" href="<%= lienInvitation %>" target="_blank" rel="noopener">Ajouter à Discord</a>
+                <a class="lien" href="/docs#demarrer">Installer en 5 étapes</a>
+            </div>
+            <p class="petit gris">Gratuit, sans version payante. Utilisé sur <a href="https://xenuhc.fr" target="_blank" rel="noopener">XenUHC</a>.</p>
+        </div>
+
+        <figure class="discord" aria-label="Exemple d'annonce publiée par le bot">
+            <div class="discord-barre"><span class="diese">#</span>annonces-parties</div>
+            <div class="discord-message">
+                <img class="avatar" src="/assets/icone.svg" alt="" width="40" height="40">
+                <div class="discord-corps">
+                    <p class="auteur"><strong>XenBot</strong><span class="app">APP</span><span class="heure">Aujourd'hui à 18:02</span></p>
+                    <div class="texte-discord">
+                        <p><span class="mention">@Joueurs UHC</span>, une nouvelle partie est disponible.</p>
+                        <p>🎮 <strong>Mode de jeu</strong> : Loup-Garou UHC · FFA<br>👑 <strong>Organisateur</strong> : <span class="mention">@Xenolevrai</span> · co-host : Lifte_</p>
+                        <p>🕒 <strong>Date</strong> : samedi 6 décembre à 21:00<br>🎲 <strong>Tirage au sort</strong> : 20:00 (dans 2 jours)</p>
+                        <p>👥 <strong>Places</strong> : 30<br>✋ <strong>Inscrits</strong> : 41 joueurs<br>🔓 <strong>Accès</strong> : <span class="mention">@Joueurs UHC</span></p>
+                        <p class="petit">Inscris-toi avec le bouton ci-dessous. S'il y a plus d'inscrits que de places, le tirage au sort désigne les joueurs ; les autres passent en liste d'attente.</p>
+                    </div>
+                    <div class="boutons">
+                        <span class="b-vert">S'inscrire</span>
+                        <span class="b-rouge">Se retirer</span>
+                        <span class="b-gris">Inscrits</span>
+                        <span class="b-gris">Admission par tirage au sort</span>
+                    </div>
+                </div>
+            </div>
+        </figure>
+    </section>
+
+    <section class="chiffres" aria-label="Le bot en chiffres">
+        <div><strong data-compte="<%= serverCount %>"><%= serverCount.toLocaleString('fr-FR') %></strong><span>serveur<%= serverCount > 1 ? 's' : '' %> équipé<%= serverCount > 1 ? 's' : '' %></span></div>
+        <div><strong data-compte="<%= memberCount %>"><%= memberCount.toLocaleString('fr-FR') %></strong><span>membres sur ces serveurs</span></div>
+        <div><strong data-compte="<%= commandCount %>"><%= commandCount %></strong><span>commandes, toutes <a href="/commandes">documentées</a></span></div>
+        <div><strong>0 €</strong><span>pas de version payante</span></div>
+    </section>
+
+    <section class="section fonctions" id="fonctions">
+        <header class="entete-section">
+            <h2>Ce que XenBot fait à ta place</h2>
+        </header>
+
+        <article class="fonction">
+            <div class="fonction-texte">
+                <h3>Les parties, de l'annonce au lancement</h3>
+                <p class="gris">Tirage au sort, file d'attente ou sélection à la main : tu choisis comment les joueurs sont admis. Un rôle peut avoir plus de chances ou passer en priorité, et ceux qui n'ont pas été tirés la dernière fois sont avantagés. Un salon de modération privé par partie réunit l'adresse, les places, la date et l'annulation.</p>
+                <p class="cmds"><code>/creer-une-partie</code><code>/partie</code><code>/tirage-uhc</code><code>/lancer-uhc</code><code>/fin-uhc</code></p>
+            </div>
+            <div class="fenetre fenetre-discord" aria-label="Commande dans Discord">
+                <div class="saisie"><span class="slash">/creer-une-partie</span> <span class="opt">mode-de-jeu</span> Loup-Garou UHC <span class="opt">admission</span> File d'attente</div>
+                <ul class="suggestions">
+                    <li class="active"><strong>/creer-une-partie</strong><span>Annonce une partie et ouvre les inscriptions</span></li>
+                    <li><strong>/partie replace</strong><span>Remplace un absent par le suivant de la liste d'attente</span></li>
+                    <li><strong>/lancer-uhc</strong><span>Envoie l'adresse aux joueurs présents</span></li>
+                </ul>
+            </div>
+        </article>
+
+        <article class="fonction inverse">
+            <div class="fonction-texte">
+                <h3>Une blacklist entre serveurs</h3>
+                <p class="gris">Tu ajoutes un joueur une fois. Tes serveurs partenaires le voient, et il est refusé à l'inscription chez eux comme chez toi, même s'il a changé de pseudo : le bot suit son UUID Minecraft.</p>
+                <p class="cmds"><code>/bl addjoueur</code><code>/search-bl</code><code>/suggest-bl</code></p>
+            </div>
+            <div class="fenetre fenetre-discord" aria-label="Inscription refusée">
+                <p class="ephemere">Seul toi peux voir ce message</p>
+                <div class="texte-discord">
+                    <p><strong>Inscription refusée.</strong> Tu es sur la blacklist.</p>
+                    <p><strong>Raison :</strong> Freekill<br><strong>Ajouté par :</strong> Kaito sur <strong>UHC Arena</strong></p>
+                </div>
+            </div>
+        </article>
+
+        <article class="fonction">
+            <div class="fonction-texte">
+                <h3>La whitelist se remplit toute seule</h3>
+                <p class="gris">Le plugin XenAutoWL, gratuit, se pose sur n'importe quel serveur Spigot ou Paper 1.8 et plus. Il ajoute les joueurs retenus, les retire à la fin, et te dit qui n'est pas encore connecté pour le relancer ou le remplacer.</p>
+                <p class="cmds"><code>/wl setup</code> en jeu<code>/pseudo</code> sur Discord</p>
+            </div>
+            <div class="fenetre fenetre-jeu" aria-label="Sortie en jeu">
+                <div class="invite">&gt; /wl setup XEN-J8EG</div>
+                <div class="filet"></div>
+                <div><span class="or">[XenAutoWL]</span> <span class="blanc">Whitelist automatique activée</span></div>
+                <div>pour la partie <span class="blanc">XEN-J8EG</span>.</div>
+                <div>30 joueurs ajoutés, 2 pas encore connectés.</div>
+                <div class="filet"></div>
+            </div>
+        </article>
+
+        <article class="fonction inverse">
+            <div class="fonction-texte">
+                <h3>Tes viewers dans la partie</h3>
+                <p class="gris">Relie ta chaîne Twitch : l'annonce de live part sur Discord, et un tirage dans le chat envoie les gagnants directement dans la partie. Chaque viewer prouve que son compte Twitch est à lui avec un code.</p>
+                <p class="cmds"><code>!tirage</code> dans le chat<code>/twitch</code> sur Discord</p>
+            </div>
+            <div class="fenetre fenetre-jeu" aria-label="Chat Twitch">
+                <div><span class="or">xenolevrai_</span> : <span class="blanc">!tirage 2 5</span></div>
+                <div><span class="or">XenBot</span> : Tirage ouvert, 5 places, 2 min.</div>
+                <div>Écrivez <span class="blanc">!jouer</span> pour participer.</div>
+                <div>kaito_mc : !jouer</div>
+                <div>lune_uhc : !jouer</div>
+                <div class="filet"></div>
+                <div><span class="or">XenBot</span> : Gagnants : kaito_mc, lune_uhc…</div>
+            </div>
+        </article>
+    </section>
+
+    <section class="section perso" id="personnaliser">
+        <header class="entete-section">
+            <h2>Ton bot, à ton image</h2>
+            <p class="gris">Sur ton serveur, XenBot porte ton nom, publie tes messages et répond à tes commandes. Tout se règle sur le site, sans nous demander quoi que ce soit.</p>
+        </header>
+        <div class="demo" data-demo>
+            <div class="demo-onglets" role="tablist" aria-label="Ce que tu peux personnaliser">
+                <button type="button" role="tab" id="onglet-profil" aria-controls="demo-profil" aria-selected="true"><strong>Profil du bot</strong><span>Pseudo, avatar, bannière et bio propres à ton serveur.</span></button>
+                <button type="button" role="tab" id="onglet-messages" aria-controls="demo-messages" aria-selected="false" tabindex="-1"><strong>Messages publiés</strong><span>Jusqu'à 50 messages écrits par toi, avec images et boutons de rôle.</span></button>
+                <button type="button" role="tab" id="onglet-commandes" aria-controls="demo-commandes" aria-selected="false" tabindex="-1"><strong>Commandes</strong><span>Jusqu'à 100 commandes comme <span class="mono">!ip</span>, avec alias et délai anti-spam.</span></button>
+                <button type="button" role="tab" id="onglet-minecraft" aria-controls="demo-minecraft" aria-selected="false" tabindex="-1"><strong>Ton serveur Minecraft</strong><span>Classements, grades et parties envoyés par ton propre serveur.</span></button>
+            </div>
+            <div class="demo-ecrans">
+                <figure class="discord demo-ecran" role="tabpanel" id="demo-profil" aria-labelledby="onglet-profil">
+                    <div class="discord-barre"><span class="diese">#</span>général</div>
+                    <div class="profil-carte">
+                        <div class="profil-banniere"></div>
+                        <span class="profil-avatar">A</span>
+                        <div class="profil-infos">
+                            <p class="auteur"><strong>Arena Bot</strong><span class="app">APP</span></p>
+                            <p class="profil-pseudo">sur UHC Arena</p>
+                            <p class="profil-bio">Les parties du samedi soir, la blacklist et le support d'UHC Arena.</p>
+                        </div>
+                    </div>
+                    <p class="demo-note">Les autres serveurs voient toujours XenBot.</p>
+                </figure>
+                <figure class="discord demo-ecran" role="tabpanel" id="demo-messages" aria-labelledby="onglet-messages" hidden>
+                    <div class="discord-barre"><span class="diese">#</span>rôles</div>
+                    <div class="discord-message">
+                        <span class="avatar avatar-lettre">A</span>
+                        <div class="discord-corps">
+                            <p class="auteur"><strong>Arena Bot</strong><span class="app">APP</span><span class="heure">Aujourd'hui à 14:10</span></p>
+                            <div class="cadre-discord">
+                                <p><strong>Choisis tes notifications</strong></p>
+                                <p>Un clic pour recevoir l'annonce des parties, un second pour l'enlever.</p>
+                                <div class="boutons"><span class="b-gris">Parties UHC</span><span class="b-gris">Loup-Garou</span><span class="b-gris">Annonces</span><span class="b-gris b-lien">Boutique</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </figure>
+                <figure class="discord demo-ecran" role="tabpanel" id="demo-commandes" aria-labelledby="onglet-commandes" hidden>
+                    <div class="discord-barre"><span class="diese">#</span>discussion</div>
+                    <div class="discord-message">
+                        <span class="avatar avatar-lettre avatar-membre">K</span>
+                        <div class="discord-corps">
+                            <p class="auteur"><strong>kaito</strong><span class="heure">Aujourd'hui à 20:41</span></p>
+                            <p>!ip</p>
+                        </div>
+                    </div>
+                    <div class="discord-message">
+                        <span class="avatar avatar-lettre">A</span>
+                        <div class="discord-corps">
+                            <p class="auteur"><strong>Arena Bot</strong><span class="app">APP</span><span class="heure">Aujourd'hui à 20:41</span></p>
+                            <div class="cadre-discord"><p><span class="mention">@kaito</span> on joue sur <strong>play.uhcarena.fr</strong>, en 1.8 à 1.21.</p></div>
+                        </div>
+                    </div>
+                </figure>
+                <figure class="discord demo-ecran" role="tabpanel" id="demo-minecraft" aria-labelledby="onglet-minecraft" hidden>
+                    <div class="discord-barre"><span class="diese">#</span>classement</div>
+                    <div class="discord-message">
+                        <span class="avatar avatar-lettre">A</span>
+                        <div class="discord-corps">
+                            <p class="auteur"><strong>Arena Bot</strong><span class="app">APP</span><span class="heure">Aujourd'hui à 22:05</span></p>
+                            <div class="cadre-discord">
+                                <p class="petit gris-discord">Classement ELO</p>
+                                <p class="titre-discord">Bedwars</p>
+                                <ol class="podium-discord">
+                                    <li><span><strong>1 · Lune_uhc</strong><b>1482 ELO</b><small>31 victoires · 140 kills</small></span><span class="tete-discord">L</span></li>
+                                    <li><span><strong>2 · Kaito_mc</strong><b>1455 ELO</b><small>27 victoires · 118 kills</small></span><span class="tete-discord">K</span></li>
+                                    <li><span><strong>3 · Xenolevrai</strong><b>1390 ELO</b><small>22 victoires · 96 kills</small></span><span class="tete-discord">X</span></li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="demo-note"><span class="mono">PUT /api/v1/mc/rankings/BEDWARS</span> depuis ton plugin, avec la clé de ton serveur.</p>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <section class="section soiree">
+        <header class="entete-section">
+            <h2>Ce que fait le bot pendant que tu prépares ton serveur</h2>
+        </header>
+        <ol class="frise">
+            <li><span class="quand">Lundi</span><strong>Tu annonces</strong><p>Une commande ou le tableau de bord : catégorie, salon et annonce sont créés. L'annonce peut revenir chaque semaine.</p></li>
+            <li><span class="quand">Toute la semaine</span><strong>Les joueurs s'inscrivent</strong><p>Un clic. Les joueurs de ta blacklist et de celles de tes partenaires sont refusés, avec la raison.</p></li>
+            <li><span class="quand">Samedi 20h</span><strong>Le tirage a lieu</strong><p>Tout seul, à l'heure prévue. Les autres passent en liste d'attente, les retenus confirment leur présence.</p></li>
+            <li><span class="quand">20h40</span><strong>Un joueur se désiste</strong><p>Le premier en attente prend sa place et est prévenu. Le plugin met la whitelist à jour.</p></li>
+            <li><span class="quand">21h</span><strong>Tu lances</strong><p>L'adresse part aux joueurs présents. À la fin, une commande range les salons.</p></li>
+        </ol>
+        <p><a class="lien" href="/docs#parties">Le détail dans la documentation</a></p>
+    </section>
+
+    <section class="section deux partage">
+        <div class="pile">
+            <h2>Chaque serveur reste maître de sa liste</h2>
+            <ul class="garanties">
+                <li><strong>Tu partages, tu ne délègues pas</strong> Un partenaire voit ta liste et l'applique. Il ne peut ni la modifier ni la vider.</li>
+                <li><strong>Un pseudo changé ne suffit plus</strong> Les joueurs sont suivis par leur UUID Minecraft, pas par le pseudo du moment.</li>
+                <li><strong>Rien n'entre sans accord</strong> Une proposition de ton équipe attend qu'un administrateur l'accepte.</li>
+            </ul>
+        </div>
+        <div class="partenaires" aria-label="Exemple de serveurs reliés">
+            <div class="noeud moi"><span class="initiale">T</span><span>Ton serveur<small>12 joueurs listés</small></span></div>
+            <div class="liens-partenaires">
+                <div class="noeud"><span class="initiale">A</span><span>UHC Arena<small>partenaire</small></span></div>
+                <div class="noeud"><span class="initiale">M</span><span>Meetup FR<small>partenaire</small></span></div>
+                <div class="noeud"><span class="initiale">L</span><span>LG Nights<small class="attente">demande en attente</small></span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <header class="entete-section">
+            <h2>Et le reste du serveur, au quotidien</h2>
+            <p class="gris">Tout se règle depuis le tableau de bord, sans commande à retenir.</p>
+        </header>
+        <div class="tuiles">
+            <div><h3>Tickets</h3><p>Jusqu'à 25 systèmes de 25 motifs, questions avant l'ouverture, prise en charge par le staff, retranscription à la fermeture.</p></div>
+            <div><h3>Modération</h3><p>Casier complet, sanctions temporaires, interdiction de parties sans bannir du Discord.</p></div>
+            <div><h3>Vérification</h3><p>Captcha et règlement à accepter avant d'accéder au serveur.</p></div>
+            <div><h3>Journaux</h3><p>Messages, membres, sanctions : consultables et filtrables sur le site.</p></div>
+            <div><h3>Niveaux</h3><p>XP par message, en vocal et par partie jouée, rôles en récompense.</p></div>
+            <div><h3>Multi-comptes</h3><p>Jusqu'à dix pseudos Minecraft par joueur, et une recherche de comptes liés pour le staff.</p></div>
+        </div>
+    </section>
+
+    <section class="section deux haut questions">
+        <div class="pile-serree">
+            <h2>Avant d'installer</h2>
+            <p class="gris">Les questions qu'on nous pose le plus. <a class="lien" href="/docs#questions">Toutes les questions</a></p>
+        </div>
+        <div>
+            <details class="question"><summary>Est-ce vraiment gratuit ?</summary><p>Oui. Toutes les fonctions sont incluses et il n'y a pas de version payante.</p></details>
+            <details class="question"><summary>Faut-il un serveur Minecraft particulier ?</summary><p>Non pour les parties, la blacklist et les tickets : le bot fonctionne seul sur Discord. Pour la whitelist automatique, pose le plugin gratuit XenAutoWL (Spigot ou Paper 1.8 et plus) et la clé API générée dans le tableau de bord.</p></details>
+            <details class="question"><summary>Qui voit ma blacklist ?</summary><p>Tes administrateurs, les rôles que tu autorises à la consulter, et les serveurs partenaires que tu as acceptés. Elle n'est jamais publique.</p></details>
+            <details class="question"><summary>Que sait le bot sur mes joueurs ?</summary><p>Le strict nécessaire, détaillé sur la page <a href="/privacy">Confidentialité</a>. Chacun peut consulter et supprimer ses données depuis <a href="/mes-donnees">Mes données</a>.</p></details>
+            <details class="question"><summary>Puis-je changer le nom et l'avatar du bot ?</summary><p>Oui, pour ton serveur seulement : pseudo, avatar, bannière et bio se règlent dans le tableau de bord, section « Profil du bot ».</p></details>
+            <details class="question"><summary>Combien de temps prend l'installation ?</summary><p>Cinq minutes pour les réglages de base. Le <a href="/docs#demarrer">guide de démarrage</a> tient en cinq étapes.</p></details>
+        </div>
+    </section>
+
+    <section class="section sombre appel">
+        <img src="/assets/icone.svg" alt="" width="56" height="56">
+        <h2>Prêt pour la prochaine partie ?</h2>
+        <p class="gris">Ajoute XenBot à ton serveur, règle-le depuis le tableau de bord, et annonce ta première partie ce soir.</p>
+        <div class="actions">
+            <a class="btn btn-accent" href="<%= lienInvitation %>" target="_blank" rel="noopener">Ajouter à Discord</a>
+            <a class="lien" href="<%= lienSupport %>" target="_blank" rel="noopener">Poser une question sur Discord</a>
+        </div>
+    </section>
+</main>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,61 @@
+<%- include('partials/head', { titre: 'Bugs signalés' }) %>
+<%- include('partials/nav') %>
+
+<main class="page simple">
+    <div class="prose large">
+        <h1>Bugs signalés</h1>
+        <p class="chapeau">
+            <% Object.entries(bugs.STATUTS).forEach(([id, nom], i) => { %><%= i ? ' · ' : '' %><%= nom %> : <strong><%= parStatut[id] || 0 %></strong><% }) %>
+        </p>
+
+        <form method="get" action="/admin/bugs" class="champs">
+            <label>Jeu
+                <select name="jeu">
+                    <option value="">Tous</option>
+                    <% jeux.forEach(([id, nom]) => { %><option value="<%= id %>" <%= q.jeu === id ? 'selected' : '' %>><%= nom %></option><% }) %>
+                </select>
+            </label>
+            <label>Statut
+                <select name="statut">
+                    <option value="ouverts" <%= q.statut === 'ouverts' ? 'selected' : '' %>>À traiter (pas clos)</option>
+                    <option value="" <%= q.statut === '' ? 'selected' : '' %>>Tous</option>
+                    <% Object.entries(bugs.STATUTS).forEach(([id, nom]) => { %><option value="<%= id %>" <%= q.statut === id ? 'selected' : '' %>><%= nom %></option><% }) %>
+                </select>
+            </label>
+            <label>Gravité
+                <select name="gravite">
+                    <option value="">Toutes</option>
+                    <% Object.entries(bugs.GRAVITES).forEach(([id, nom]) => { %><option value="<%= id %>" <%= q.gravite === id ? 'selected' : '' %>><%= nom %></option><% }) %>
+                </select>
+            </label>
+            <label>Recherche <input type="search" name="q" value="<%= q.q %>" placeholder="Mot, pseudo..."></label>
+            <div class="large">
+                <button class="btn btn-accent" type="submit">Filtrer</button>
+                <a class="lien" href="/admin/bugs/export.csv?<%= new URLSearchParams(q).toString() %>">Exporter en CSV</a>
+            </div>
+        </form>
+
+        <% if (!liste.length) { %>
+            <p class="vide">Aucun bug ne correspond.</p>
+        <% } else { %>
+            <table>
+                <thead><tr><th>Bug</th><th>Statut</th><th>Gravité</th><th>Signalé</th></tr></thead>
+                <tbody>
+                    <% liste.forEach(b => { %>
+                        <tr>
+                            <td>
+                                <a class="lien" href="https://discord.com/channels/<%= b.Guild %>/<%= b.ThreadId %>" target="_blank" rel="noopener"><strong>#<%= bugs.referenceDe(b) %></strong> <%= b.Titre %></a>
+                                <div class="petit gris"><%= bugs.nomDe(b) %><%= b.Pseudo ? ' · ' + b.Pseudo : '' %></div>
+                            </td>
+                            <td><%= bugs.STATUTS[b.Statut] %><% if (b.TraitePar) { %><div class="petit gris">par <%= b.TraitePar %></div><% } %></td>
+                            <td><%= bugs.GRAVITES[b.Gravite] || 'à évaluer' %></td>
+                            <td class="petit"><%= new Date(b.createdAt).toLocaleDateString('fr-FR') %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        <% } %>
+    </div>
+</main>
+
+<%- include('partials/footer') %>

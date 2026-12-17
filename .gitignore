@@ -1,0 +1,17 @@
+# Dépendances
+node_modules/
+npm-debug.log*
+
+# Secrets : jamais dans git
+.env
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Base MongoDB locale de npm run dev
+.mongo-dev/
+
+# Plugin XenAutoWL : compilé par chacun (voir docs/INSTALLATION.md)
+plugin-autowl/target/
+public/downloads/*.jar

@@ -1,0 +1,79 @@
+<%- include('partials/head', { titre: `Classement · ${guild.name}` }) %>
+<%
+    const CRITERES = { xp: 'Niveau', parties: 'Parties jouées', messages: 'Messages', vocal: 'Temps en vocal' };
+    const vocal = (min) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+    const nombre = (n) => Number(n || 0).toLocaleString('fr-FR');
+    // Valeur mise en avant selon le critère choisi.
+    const valeur = (d) => ({ xp: `Niveau ${d.niveau}`, parties: `${nombre(d.Parties)} partie${d.Parties > 1 ? 's' : ''}`, messages: `${nombre(d.Messages)} message${d.Messages > 1 ? 's' : ''}`, vocal: vocal(d.Vocal) })[critere];
+    const fiche = (d) => `/dashboard/${guild.id}/membre/${d.UserId}`;
+    const avatar = (d, taille) => d.avatar
+        ? `<img class="avatar-membre" src="${d.avatar}" alt="" width="${taille}" height="${taille}" loading="lazy">`
+        : `<span class="avatar-membre initiale" style="width:${taille}px;height:${taille}px">${String(d.nom).charAt(0).toUpperCase().replace(/[<>&"]/g, '')}</span>`;
+%>
+
+<div class="tableau" data-serveur="<%= guild.id %>">
+<%- include('partials/lateral', { actif: 'membres' }) %>
+<main class="contenu classement">
+    <%- include('partials/flash') %>
+    <div class="entete">
+        <div>
+            <h1>Classement</h1>
+            <p class="gris"><strong class="encre"><%= nombre(total) %></strong> membre<%= total > 1 ? 's ont' : ' a' %> une progression sur ce serveur. Les 100 premiers sont affichés.</p>
+        </div>
+    </div>
+
+    <nav class="onglets onglets-liens" aria-label="Classer par">
+        <% Object.entries(CRITERES).forEach(([id, nom]) => { %>
+            <a href="?critere=<%= id %>" <%- critere === id ? 'aria-current="page"' : '' %>><%= nom %></a>
+        <% }) %>
+    </nav>
+
+    <% if (!liste.length) { %>
+        <p class="vide">Personne n'est encore classé : la progression commence au premier message.</p>
+    <% } else { %>
+        <ol class="podium">
+            <% liste.slice(0, 3).forEach((d, i) => { %>
+                <li class="marche marche-<%= i + 1 %>">
+                    <a href="<%= fiche(d) %>">
+                        <span class="rang"><%= i + 1 %></span>
+                        <%- avatar(d, 56) %>
+                        <strong><%= d.nom %></strong>
+                        <span class="valeur-podium"><%= valeur(d) %></span>
+                        <small class="gris"><%= nombre(d.XP) %> XP</small>
+                    </a>
+                </li>
+            <% }) %>
+        </ol>
+
+        <div class="outils-classement">
+            <input type="search" data-filtre-liste="liste-classement" placeholder="Chercher un membre" aria-label="Chercher un membre">
+        </div>
+        <ol class="liste-classement" id="liste-classement">
+            <% liste.forEach((d, i) => { const p = d.progression; const pct = Math.round(100 * p.xp / p.requis); %>
+                <li>
+                    <a href="<%= fiche(d) %>">
+                        <span class="rang"><%= i + 1 %></span>
+                        <%- avatar(d, 40) %>
+                        <span class="qui">
+                            <strong><%= d.nom %></strong>
+                            <span class="progression" title="<%= nombre(p.xp) %> / <%= nombre(p.requis) %> XP vers le niveau <%= p.niveau + 1 %>">
+                                <span class="barre-xp"><span style="width: <%= pct %>%"></span></span>
+                                <small class="gris">Niv. <%= p.niveau %> · <%= pct %> %</small>
+                            </span>
+                        </span>
+                        <span class="chiffres-membre">
+                            <span <%- critere === 'xp' ? 'class="choisi"' : '' %>><small>XP</small><%= nombre(d.XP) %></span>
+                            <span <%- critere === 'parties' ? 'class="choisi"' : '' %>><small>Parties</small><%= nombre(d.Parties) %></span>
+                            <span <%- critere === 'messages' ? 'class="choisi"' : '' %>><small>Messages</small><%= nombre(d.Messages) %></span>
+                            <span <%- critere === 'vocal' ? 'class="choisi"' : '' %>><small>Vocal</small><%= vocal(d.Vocal) %></span>
+                        </span>
+                    </a>
+                </li>
+            <% }) %>
+        </ol>
+        <p class="vide" id="liste-classement-vide" hidden>Aucun membre ne correspond.</p>
+    <% } %>
+</main>
+</div>
+</body>
+</html>
